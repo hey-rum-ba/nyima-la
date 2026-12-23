@@ -217,10 +217,10 @@ const SHEEN = `#define SOFT_K 1.95\n#define SOFT_D .04\n#define SOFT_I .04\n`;
 let key = 0;
 // Give a standard material the game's light, haze and shadows, plus optional shader edits.
 // Placed objects carry iF: x is the distance at which they have shrunk to nothing (0 for never), y the size they shrink to by then,
-// z the distance inside which a far version hides within its detailed one. Nothing is ever switched on in view.
+// z the distance inside which a far version hides within its detailed one (negative for buildings and walls, which fit closely). Nothing is ever switched on in view.
 const EASE = `
 #if defined(USE_INSTANCING) && !defined(OWN_EASE)
-{float fd=length(instanceMatrix[3].xz-uEyeW),fk=1.;if(iF.x>0.)fk=mix(1.,iF.y,smoothstep(iF.x*.74,iF.x,fd));if(iF.z>0.)fk*=mix(.86,1.,smoothstep(iF.z*.68,iF.z,fd));transformed*=fk;}
+{float fd=length(instanceMatrix[3].xz-uEyeW),fk=1.;if(iF.x>0.)fk=mix(1.,iF.y,smoothstep(iF.x*.74,iF.x,fd));if(iF.z>0.)fk*=mix(.86,1.,smoothstep(iF.z*.68,iF.z,fd));else if(iF.z<0.)fk*=mix(.985,1.,smoothstep(iF.z*-.8,-iF.z,fd));transformed*=fk;}
 #endif
 `;
 // a fixed fine pattern used to dissolve one picture of a thing into another
@@ -237,6 +237,7 @@ export function patch(m, o = {}) {
     v = v.replace('void main() {', '#if defined(USE_INSTANCING) && !defined(OWN_EASE)\nattribute vec3 iF;uniform vec2 uEyeW;\n#endif\n' + (o.vpars || '') + '\nvoid main() {');
     for (const [a, b] of o.v || []) { if (!v.includes(a)) console.warn('missing chunk', a); v = v.replace(a, b); }
     v = v.replace('#include <project_vertex>', EASE + '#include <project_vertex>');
+    if (LITE.mini) return LITE.mini(id, o, s, v.slice(def.length));
     for (const [a, b] of o.f || []) { if (!f.includes(a)) console.warn('missing chunk', a); f = f.replace(a, b); }
     s.vertexShader = v; s.fragmentShader = f;
   };

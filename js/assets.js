@@ -55,7 +55,7 @@ const cut = im => { const t = new THREE.Texture(im); t.flipY = false; t.colorSpa
 // go in the middle. A small set comes first and fills every level but the sharpest. The full pictures then go in one layer at a time and the
 // sharpest levels are let in slowly, so the ground gains detail without a visible change.
 export class Ground {
-  constructor(r, size, aniso) { this.r = r; this.gl = r.getContext(); this.size = size; this.lv = Math.log2(size) + 1; this.colour = this.make(true, aniso); this.bumps = this.make(false, aniso); }
+  constructor(r, size, aniso) { this.r = r; this.gl = r.getContext(); this.size = size; this.lv = Math.log2(size) + 1; this.small = size <= 512; this.colour = this.make(true, aniso); this.bumps = this.make(false, aniso); }
   bind(t) { const { r, gl } = this; r.state.activeTexture(gl.TEXTURE0); r.state.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); }
   make(srgb, aniso) {
     const { r, gl, size } = this, T = gl.TEXTURE_2D_ARRAY, t = new THREE.DataArrayTexture(null, size, size, 6), raw = gl.createTexture(), ex = gl.getExtension('EXT_texture_filter_anisotropic'); t.raw = raw; this.bind(raw); gl.texStorage3D(T, this.lv, srgb ? gl.SRGB8_ALPHA8 : gl.RGBA8, size, size, 6);
@@ -92,7 +92,7 @@ export async function shaders(r, id) {
 const land = { near: read(FIRST[0], b => open('heights', b, 5)), mask: read(FIRST[2], b => open('masks', b)), road: read(FIRST[1], b => JOBS.road(b)), far: read(FIRST[5], b => open('heights', b, 1)), fmask: read(FIRST[6], b => open('masks', b)) }; for (const k in land) land[k].catch(() => {});
 // what the road cannot do without. Two waves, so that the land is being built while the rest is still on its way
 export function loadAll(r, q, carFile) {
-  net.list = [...FIRST, ...THEN, carFile]; net.need = net.list.reduce((a, n) => a + size(n), 0); hire();
+  if (q.thin) THEN[1] = 'driver-lite.json'; net.list = [...FIRST, ...THEN, carFile]; net.need = net.list.reduce((a, n) => a + size(n), 0); hire();
   const A = { leaf: null }, set = async (k, p) => { A[k] = await p; }; A.ground = new Ground(r, q.tex, q.aniso);
   A.first = Promise.all([set('near', land.near), set('road', land.road), set('mask', land.mask), Promise.all([img(FIRST[3]), img(FIRST[4])]).then(([c, b]) => A.ground.start(c, b)), set('far', land.far), set('fmask', land.fmask)]);
   const near = past(FIRST.reduce((a, n) => a + size(n), 0) / net.need * .9), then = f => near.then(f);
@@ -101,4 +101,4 @@ export function loadAll(r, q, carFile) {
 }
 // fetched because somebody seems about to want it
 export const ahead = { models: l => past(1).then(() => l.forEach(n => model(n, true).catch(() => {}))), road: () => past(1).then(async () => { if (ahead.on || !await store()) return; ahead.on = 1; const o = F ? '' : 'forest/'; for (const n of ['terrain.png', 'road.json', 'ground.png', 'start-colours.jpg', 'start-bumps.jpg', 'mountains.png', 'farground.png', 'plants.webp', 'shaders.json'].map(n => o + n).concat(o ? ['forest/trees.webp', 'forest/timber.json'] : ['leaf.webp'])) try { if (!await saved(n)) { const b = await grab(n, true); if (fresh.delete(n)) await keep(n, b); } } catch { } }) };
-export const later = (A, frame, seen) => past(.97).then(async () => { const pic = n => img(n, true), t = model(LATER[4], true); t.catch(() => {}); return { traffic: t, ground: A.ground.finish(pic, frame, seen) }; });
+export const later = (A, frame, seen) => past(.97).then(async () => { const pic = n => img(n, true), t = model(LATER[4], true); t.catch(() => {}); return { traffic: t, ground: A.ground.small ? null : A.ground.finish(pic, frame, seen) }; });
