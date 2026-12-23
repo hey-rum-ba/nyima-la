@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { MAP } from './maps.js';
 
 // Everything lives in pack/. The pictures are kept at close to their original quality: see the note at the top of each reader below.
-const SIZES = { car: .48, 'terrain.png': 2.87, 'mountains.png': 1.30, 'ground.png': 1.14, 'farground.png': 0.62, 'ground-bumps.jpg': 2.88, 'colours.jpg': 1.17, 'dry.jpg': 1.47, 'dry-bumps.jpg': 1.88, 'props.json': 0.62, 'traffic.json': 1.85, 'road.json': 0.11, 'leaf.webp': 0.27, 'plants.webp': 0.72, 'forest/terrain.png': 2.40, 'forest/mountains.png': 1.23, 'forest/ground.png': 1.04, 'forest/farground.png': 0.61, 'forest/road.json': 0.14, 'forest/plants.webp': 0.60, 'forest/trees.webp': 0.73, 'forest/timber.json': 0.13, 'forest/soil.jpg': 1.47, 'forest/soil-bumps.jpg': 1.98 };
+const SIZES = { car: .48, 'terrain.png': 2.87, 'mountains.png': 1.30, 'ground.png': 1.14, 'farground.png': 0.62, 'ground-bumps.jpg': 2.88, 'colours.jpg': 1.17, 'dry.jpg': 1.47, 'dry-bumps.jpg': 1.88, 'props.json': 0.63, 'traffic.json': 1.85, 'road.json': 0.11, 'leaf.webp': 0.27, 'plants.webp': 0.72, 'forest/terrain.png': 2.40, 'forest/mountains.png': 1.23, 'forest/ground.png': 1.04, 'forest/farground.png': 0.61, 'forest/road.json': 0.14, 'forest/plants.webp': 0.60, 'forest/trees.webp': 0.73, 'forest/timber.json': 0.13, 'forest/soil.jpg': 1.47, 'forest/soil-bumps.jpg': 1.98 };
 let need = 12; const got = {};
 export let onProgress = () => {}; export const setProgress = f => onProgress = f;
 const bump = (n, v) => { if (!SIZES[n]) return; got[n] = v; onProgress(Math.min(1, Object.values(got).reduce((a, b) => a + b, 0) / need)); };

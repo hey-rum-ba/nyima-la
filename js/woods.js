@@ -45,15 +45,17 @@ Surf terrainSurf(vec3 p,vec3 N,float dist,float flow,float sky,float rd,bool nea
   alb*=mix(1.,.45,wet*(1.-wW));o.rough=mix(o.rough,.34,wet*(1.-wW));
   alb*=mix(vec3(1.),vec3(.66,.66,.64),uAir.w*(1.-wW)*.9);o.rough=mix(o.rough,.70,uAir.w*(1.-wW)*step(.8,o.rough));o.alb=alb;o.n=normalize(N+nn);o.ao=sky*mix(1.,.55+.6*hsum,.75*nearF)*mix(1.,.66,cv*smoothstep(7.5,15.,rd));o.h=hsum;return o;}
 `;
-// ferns, grass and flowers: which plant grows where
-export const undergrowth = (shrub, L) => `
- vec2 o=mod(iG.xy-uEyeXZ,${L}.)-${L / 2}.+uEyeXZ;float D=length(o-uEyeXZ);vec4 mk=textureLod(tMaskV,o/6144.+.5,0.);vec2 nn=textureLod(tNrmV,o/6144.+.5,1.).xy*2.-1.;float hy=hNear(o,0),rd=mk.b*32.;
- float nz=textureLod(tNoiseV,o/27.,0.).r,n3=textureLod(tNoiseV,o/173.,0.).g,n4=textureLod(tNoiseV,o/9.1+.3,0.).b,n5=textureLod(tNoiseV,o/43.+.7,0.).a;
- float open;{vec2 q=o;float n=textureLod(tNoiseV,q/520.,0.).r*.65+textureLod(tNoiseV,q/170.+.31,0.).g*.35;float g=1.-smoothstep(.20,.32,n);${spots}open=g;}
- float verge=smoothstep(5.1,6.1,rd+(nz-.5)*.7)*(1.-smoothstep(8.,17.,rd)),damp=smoothstep(.45,.85,mk.r);
- ${shrub ? `float fern=smoothstep(.40,.66,n5*.6+n4*.4);float den=mix(fern*(.62+.38*damp),smoothstep(.45,.75,n4*.6+nz*.4)*.55,open);den=max(den,verge*(.35+.55*n4));float pk=fract(iG.z*7.31+n4*.6);
- float sp=open>.45?(pk<.36?6.:pk<.56?7.:pk<.78?4.:pk<.88?5.:pk<.94?3.:2.):(pk<.66?2.:pk<.74?3.:pk<.87?4.:pk<.92?5.:pk<.96?6.:2.);if(verge>.4&&pk>.80&&n3>.5)sp=6.;
- float sz=sp==2.?1.10:sp==3.?1.15:sp==4.?1.25:sp==5.?1.55:sp==6.?.62:.50;sz*=.62+.70*fract(iG.z*7.3);`
-    : `float den=open*(.55+.45*smoothstep(.3,.7,nz));den=max(den,verge*(.35+.65*smoothstep(.30,.60,nz*.55+n4*.45)));den=max(den,smoothstep(.62,.84,n5*.5+nz*.5)*.40+damp*.35);
- float sp=iG.z>.80?1.:0.;float sz=(sp==1.?.52:.40)*(.50+.80*fract(iG.z*7.3)*fract(iG.z*7.3)+.40*n3+.25*open);`}
- den*=step(5.25,rd+nz*.5)*(1.-smoothstep(${shrub ? '.56,.76' : '.44,.62'},length(nn)))*smoothstep(1.0,1.9,hy)*step(mk.r,.955);float on=step(iG.w,den);`;
+// Which plant grows at a spot, if any: [how likely, which picture, height, slope where it thins, slope where it stops]
+const st = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, fr = x => x - Math.floor(x), GL = MAP.glades || [], O = [0, 0, 0, 0, 0], give = (a, b, c, d, e) => { O[0] = a; O[1] = b; O[2] = c; O[3] = d; O[4] = e; return O; };
+function forest(w, shrub, x, z, y, rd, mr, g, nz, n3, n4) {
+  if (mr > .955) return give(0, 0, 0, .5, .7); let open = 1 - st(.20, .32, w.ns(x / 520, z / 520, 0) * .65 + w.ns(x / 170 + .31, z / 170 + .31, 1) * .35); for (const [a, b, r] of GL) open = Math.max(open, 1 - st(r * .78, r, Math.hypot(x - a, z - b)));
+  const verge = st(5.1, 6.1, rd + (nz - .5) * .7) * (1 - st(8, 17, rd)), damp = st(.45, .85, mr), n5 = w.ns(x / 43 + .7, z / 43 + .7, 3), g7 = fr(g * 7.3);
+  if (shrub) { const fern = st(.40, .66, n5 * .6 + n4 * .4) * (.62 + .38 * damp), o2 = st(.45, .75, n4 * .6 + nz * .4) * .55; let den = Math.max(fern + (o2 - fern) * open, verge * (.35 + .55 * n4)); const pk = fr(g * 7.31 + n4 * .6); let sp = open > .45 ? (pk < .36 ? 6 : pk < .56 ? 7 : pk < .78 ? 4 : pk < .88 ? 5 : pk < .94 ? 3 : 2) : (pk < .66 ? 2 : pk < .74 ? 3 : pk < .87 ? 4 : pk < .92 ? 5 : pk < .96 ? 6 : 2); if (verge > .4 && pk > .80 && n3 > .5) sp = 6; return give(den, sp, [0, 0, 1.10, 1.15, 1.25, 1.55, .62, .50][sp] * (.62 + .70 * fr(g * 97.3)), .56, .76); }
+  let den = Math.max(open * (.55 + .45 * st(.3, .7, nz)), verge * (.35 + .65 * st(.30, .60, nz * .55 + n4 * .45))); den = Math.max(den, st(.62, .84, n5 * .5 + nz * .5) * .40 + damp * .35); const sp = g > .80 ? 1 : 0; return give(den, sp, (sp ? .52 : .40) * (.50 + .80 * g7 * g7 + .40 * n3 + .25 * open), .44, .62);
+}
+function desert(w, shrub, x, z, y, rd, mr, g, nz, n3, n4) {
+  const verge = st(5.1, 6.1, rd + (nz - .5) * .7) * (1 - st(9, 24, rd)), lush = st(.25, .65, mr + (n3 - .5) * .4) * (1 - st(150, 300, y)), alt = 1 - st(290, 410, y + nz * 60);
+  if (shrub) { const n5 = w.ns(x / 43 + .7, z / 43 + .7, 3), den = (verge * .95 + lush * .80 + .09) * st(.30, .68, n5 * .6 + n4 * .4) * (.45 + .55 * alt), pk = Math.min(1, Math.max(0, n4 * .72 + n5 * .18 + g * .22 - .06)); let sp = lush + verge * .35 > .45 ? (pk < .20 ? 2 : pk < .38 ? 3 : pk < .60 ? 4 : pk < .80 ? 5 : pk < .88 ? 6 : 7) : (pk < .30 ? 2 : pk < .42 ? 3 : pk < .50 ? 5 : 7); if (y > 250 && sp > 3 && sp < 7) sp = 7; return give(den, sp, [0, 0, .78, .74, 1.35, 1.45, .80, .62][sp] * (.66 + .62 * fr(g * 7.3)), .50, .72); }
+  let den = st(.22, .62, mr + (n3 - .5) * .5 + (nz - .5) * .7) * (1 - st(150, 330, y + nz * 60)); den = Math.max(den, st(.70, .9, nz) * .45 * alt, verge * (.16 + .74 * st(.34, .66, nz * .55 + n4 * .45)) * (.35 + .65 * alt)); const gn = st(.30, .80, lush * .75 + verge * .30 + (n4 - .5) * .7), sp = g < gn * .72 ? 1 : g > .93 ? 7 : 0, g7 = fr(g * 97.3); return give(den, sp, (sp === 1 ? .34 : sp === 7 ? .42 : .44) * (.55 + .95 * g7 * g7 + .35 * n3), .34, .56);
+}
+export const PLANT = MAP.forest ? forest : desert;

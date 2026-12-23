@@ -12,7 +12,7 @@ export const G = { slick: 1,
   tMask: U(null), tFMask: U(null), tNrm: U(null), tFNrm: U(null), tSun: U(null), tFSun: U(null),
   tNoise: U(null), tAlb: U(null), tNor: U(null), tNear: U(null), tFar: U(null),
   uHeadP: U([new THREE.Vector3(), new THREE.Vector3()]), uHeadD: U(new THREE.Vector3(0, 0, -1)), uHeadI: U(0), uBrake: U(0), uBeam: U(Array.from({ length: 4 }, () => new THREE.Vector4())), uBeamD: U(Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, -1, 0))),
-  uTailP: U(new THREE.Vector3()), uWind: U(1),
+  uTailP: U(new THREE.Vector3()), uWind: U(1), uEyeW: U(new THREE.Vector2(1e9, 1e9)),
   tEnv: U(null), uEnvOn: U(0), uVeh: U(Array.from({ length: 6 }, () => new THREE.Vector4(1e6, 1e6, 1, 0))), uVehS: U(Array.from({ length: 6 }, () => new THREE.Vector2())), tHist: U(null), uHist: U(new THREE.Matrix4()), uHistOn: U(0), uRain: U(0), uCarM: U(new THREE.Matrix4()), uFlash: U(new THREE.Vector4()), uWoods: U(new THREE.Vector4(1, 0, 0, 0)),
 };
 
@@ -216,6 +216,15 @@ export const LITE = { on: false, soft: new Set(['terrain', 'rock', 'prop', 'gomp
 const SHEEN = `#define SOFT_K 1.95\n#define SOFT_D .04\n#define SOFT_I .04\n`;
 let key = 0;
 // Give a standard material the game's light, haze and shadows, plus optional shader edits.
+// Placed objects carry iF: x is the distance at which they have shrunk to nothing (0 for never), y the size they shrink to by then,
+// z the distance inside which a far version hides within its detailed one. Nothing is ever switched on in view.
+const EASE = `
+#if defined(USE_INSTANCING) && !defined(OWN_EASE)
+{float fd=length(instanceMatrix[3].xz-uEyeW),fk=1.;if(iF.x>0.)fk=mix(1.,iF.y,smoothstep(iF.x*.74,iF.x,fd));if(iF.z>0.)fk*=mix(.86,1.,smoothstep(iF.z*.68,iF.z,fd));transformed*=fk;}
+#endif
+`;
+// a fixed fine pattern used to dissolve one picture of a thing into another
+export const DISSOLVE = 'float grain(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}';
 export function patch(m, o = {}) {
   const id = o.key || 'p' + key++;
   m.onBeforeCompile = s => {
@@ -225,8 +234,9 @@ export function patch(m, o = {}) {
     const def = (o.defines || []).map(d => '#define ' + d + '\n').join('') + (LITE.on ? '#define WMIN .13\n' + (LITE.soft.has(id) && !(o.defines || []).includes('SOFT 1') ? `#define SOFT 1\n` : '') + SHEEN : '');
     v = def + v; f = def + (/(TALL) /.test(def) ? '' : '#define TALL 0.\n') + f;
     f = f.replace('void main() {', (o.fpars || '') + '\nvoid main() {\nfloat amb_ao=1.;');
-    if (o.vpars) v = v.replace('void main() {', o.vpars + '\nvoid main() {');
+    v = v.replace('void main() {', '#if defined(USE_INSTANCING) && !defined(OWN_EASE)\nattribute vec3 iF;uniform vec2 uEyeW;\n#endif\n' + (o.vpars || '') + '\nvoid main() {');
     for (const [a, b] of o.v || []) { if (!v.includes(a)) console.warn('missing chunk', a); v = v.replace(a, b); }
+    v = v.replace('#include <project_vertex>', EASE + '#include <project_vertex>');
     for (const [a, b] of o.f || []) { if (!f.includes(a)) console.warn('missing chunk', a); f = f.replace(a, b); }
     s.vertexShader = v; s.fragmentShader = f;
   };
