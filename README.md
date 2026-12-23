@@ -9,7 +9,7 @@ A 3D driving game that runs in the browser, on a computer or a phone.
 - Indian road traffic that signals and gives way
 - Free drive, races against five rivals, and a time trial with a ghost
 - Times of day, rain, snow, and a photo mode
-- Keyboard, gamepad and touch
+- Keyboard, gamepad and touch, and steering by turning the phone
 
 The menu opens at once. The first visit to a road downloads about 9 MB before you can drive and another 9 MB while you play. After that the files stay in your browser.
 
