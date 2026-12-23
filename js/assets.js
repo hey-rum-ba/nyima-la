@@ -8,7 +8,7 @@ import { JOBS } from './unpack.js';
 // browser under that fingerprint, so it is only downloaded again when it has changed.
 const size = n => FILES[n]?.[0] || .3, D = MAP.dir, F = !!MAP.forest;
 export const FIRST = [D + 'terrain.png', D + 'road.json', D + 'ground.png', D + 'start-colours.jpg', D + 'start-bumps.jpg', D + 'mountains.png', D + 'farground.png'], THEN = ['props.json', 'driver.json', D + 'plants.webp', ...F ? ['forest/trees.webp', 'forest/timber.json'] : ['leaf.webp']], LATER = [F ? 'forest/soil.jpg' : 'dry.jpg', 'colours.jpg', F ? 'forest/soil-bumps.jpg' : 'dry-bumps.jpg', 'ground-bumps.jpg', 'traffic.json'];
-export const net = { need: 1, got: {}, list: [], sent: 0, on: () => {} };
+export const net = { need: 1, got: {}, list: [], sent: 0, log: {}, on: () => {} };
 const sum = () => { let g = 0; for (const n of net.list) g += Math.min(size(n), net.got[n] || 0); return g; }, bump = (n, v) => { net.got[n] = v; net.done = sum(); net.on(net.done, net.need); for (const w of gates) if (net.done >= w.at) { gates.delete(w); w.go(); } };
 const gates = new Set(), past = f => new Promise(go => { const at = net.need * f; if ((net.done || 0) >= at) go(); else gates.add({ at, go }); }); // wait until this share of the first part is in
 
@@ -28,7 +28,7 @@ async function grab(name, low, again = true) {
   } catch (e) { if (!again) throw e; await new Promise(r => setTimeout(r, 900)); return grab(name, low, false); }
 }
 async function read(name, use, low) {
-  for (let i = 0; ; i++) { try { const b = await grab(name, low), copy = fresh.delete(name) ? b.slice() : null, r = await use(b); if (copy) keep(name, copy); return r; } catch (e) { if (i) throw new Error(name + ': ' + (e?.message || e)); console.warn('reading ' + name + ' again: ' + (e?.message || e)); stale.add(name); } }
+  for (let i = 0; ; i++) { try { const t = performance.now(), b = await grab(name, low), u = performance.now(), copy = fresh.delete(name) ? b.slice() : null, r = await use(b); net.log[name] = [t, u, performance.now()].map(Math.round); if (copy) keep(name, copy); return r; } catch (e) { if (i) throw new Error(name + ': ' + (e?.message || e)); console.warn('reading ' + name + ' again: ' + (e?.message || e)); stale.add(name); } }
 }
 
 // Unpacking happens in workers; if they cannot start, or one dies, the same code runs here
