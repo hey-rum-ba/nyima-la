@@ -81,8 +81,9 @@ export function rgbTex(p) { const t = new THREE.DataTexture(p.t, p.w, p.w); t.ma
 
 // Shaders take several seconds to prepare the first time. Their text is in pack/shaders.json, so that work starts at once, beside the downloads,
 // and is waiting in the browser's own store when the game asks for the same ones. If the text is out of date nothing breaks: it only takes longer.
+// Only browsers known to keep finished shaders do this; elsewhere the work would be done twice.
 export async function shaders(r, id) {
-  const gl = r.getContext(), ex = gl.getExtension('KHR_parallel_shader_compile'); if (!ex) return null; const l = []; try {
+  const gl = r.getContext(), ex = /Chrom(e|ium)\//.test(navigator.userAgent) && gl.getExtension('KHR_parallel_shader_compile'); if (!ex) return null; const l = []; try {
     const j = await read(D + 'shaders.json', async b => open('text', b)), src = i => j.s[i].map(([a, n]) => j.l.slice(a, a + n).join('\n')).join('\n'); for (const [v, f] of j.t[id] || []) { const p = gl.createProgram(), hs = [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]].map(([t, i]) => { const h = gl.createShader(t); gl.shaderSource(h, src(i)); gl.compileShader(h); gl.attachShader(p, h); return h; }); gl.linkProgram(p); l.push([p, hs]); if (l.length % 6 === 0) await new Promise(q => setTimeout(q)); } } catch (e) { console.warn(e); }
   return { n: l.length, async ready(ms) { const t = performance.now(); while (performance.now() - t < ms && l.some(([p]) => !gl.getProgramParameter(p, ex.COMPLETION_STATUS_KHR))) await new Promise(q => setTimeout(q, 15)); }, drop() { for (const [p, hs] of l) { hs.forEach(h => gl.deleteShader(h)); gl.deleteProgram(p); } l.length = 0; } };
 }

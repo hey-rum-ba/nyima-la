@@ -59,7 +59,7 @@ class Game {
       this.input(); addEventListener('resize', () => this.resize()); this.resize(); this.car.place(MAP.demo, -LANE); for (let i = 0; i < 30; i++) this.car.step(1 / 60, { steer: 0, throttle: 0, brake: 1, park: true }); await tick();
       this.applyTime(); this.mode = 'title'; ui.route(w); w.initUI?.(); this.camera(0); this.cam.updateMatrixWorld(); const P = await pre; await P?.ready(25000); await tick(); try { await r.compileAsync(scene, this.cam); } catch { } await tick(); this.warm(); await tick(); P?.drop(); if (lit !== prefs.time) this.setTime(prefs.time);
     } catch (e) { console.error(e); ui.fail('The road did not finish loading. Check the connection and try again. (' + String(e?.message || e).slice(0, 160) + ')'); return; }
-    T.ready = performance.now(); T.mb = net.sent; this.live = true; this.snap = 3; this.fade = 0; ui.progress(1); ui.live(); const go = this.want; this.want = null; if (go) go(); this.last = performance.now(); if (!window.__manual) requestAnimationFrame(t => this.loop(t)); window.__ready = true; this.extras();
+    T.ready = performance.now(); T.mb = net.sent; this.live = true; this.snap = 3; this.fade = 0; ui.progress(1); const go = this.want; this.want = null; if (go) { go(); this.step(1 / 60); this.draw(0); this.fade = 0; await next(); } ui.live(); this.last = performance.now(); if (!window.__manual) requestAnimationFrame(t => this.loop(t)); window.__ready = true; this.extras();
   }
   // what comes afterwards, a little at a time
   async extras() {
