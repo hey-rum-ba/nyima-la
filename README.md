@@ -11,7 +11,7 @@ A 3D driving game that runs in the browser, on a computer or a phone.
 - Times of day, rain, snow, and a photo mode
 - Keyboard, gamepad and touch
 
-The first visit to each road downloads about 17 MB.
+The menu opens at once. The first visit to a road downloads about 9 MB before you can drive and another 9 MB while you play. After that the files stay in your browser.
 
 ## Controls
 

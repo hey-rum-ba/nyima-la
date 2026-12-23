@@ -10,11 +10,11 @@ const FOREST = !!MAP.forest, V3 = THREE.Vector3, M4 = THREE.Matrix4, ZERO = new 
 export class World {
   constructor(r, scene, A, q) {
     this.r = r; this.scene = scene; this.A = A; this.q = q; this.R = A.road; this.time = 0; this.sowMs = 1;
-    this.nd = A.near.d; this.fd = A.far.d; const n = heightTex(A.near.d, 4096, 5), f = heightTex(A.far.d, 2048, 1); G.tNear.value = n.t; G.tFar.value = f.t; this.nm = n.mips;
-    G.tMask.value = rgbTex(A.mask); G.tFMask.value = rgbTex(A.fmask); G.tAlb.value = A.tAlb; G.tNor.value = A.tNor;
+    this.nd = A.near.d; this.fd = A.far.d; const n = heightTex(A.near.d, 4096, A.near.mips), f = heightTex(A.far.d, 2048); G.tNear.value = n.t; G.tFar.value = f.t; this.nm = n.mips;
+    G.tMask.value = rgbTex(A.mask); G.tFMask.value = rgbTex(A.fmask); G.tAlb.value = A.ground.colour; G.tNor.value = A.ground.bumps;
     this.normals(); this.initRoad();
   }
-  *build() { this.terrain(); yield 'terrain'; this.roadMesh(); yield; this.water(); yield; this.props(); yield; this.placeAll(); yield; if (FOREST) { this.woods = new this.A.Woods(this, this.A.trees, this.q); yield* this.woods.make(this.r); yield* this.woods.plant(); yield; } this.grass(); this.rocks(); yield; if (!FOREST) this.flags(); this.snowfall(); this.rainfall(); yield; }
+  *build() { this.terrain(); yield; this.roadMesh(); yield; this.water(); yield 'second'; this.props(); yield; this.placeAll(); yield; if (FOREST) { this.woods = new this.A.Woods(this, this.A.trees, this.q); yield* this.woods.make(this.r); yield* this.woods.plant(); yield; } this.grass(); this.rocks(); yield; if (!FOREST) this.flags(); this.snowfall(); this.rainfall(); yield; }
 
   // ---------- height queries on the CPU
   hN(x, z) { const u = (x + 3072) / 1.5 - .5, v = (z + 3072) / 1.5 - .5, i = clamp(u | 0, 0, 4094), j = clamp(v | 0, 0, 4094), a = clamp(u - i, 0, 1), b = clamp(v - j, 0, 1), d = this.nd, k = j * 4096 + i; return ((d[k] * (1 - a) + d[k + 1] * a) * (1 - b) + (d[k + 4096] * (1 - a) + d[k + 4097] * a) * b) * (1440 / 65535) - 40; }
