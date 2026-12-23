@@ -16,15 +16,15 @@ import { MAP } from './maps.js';
 const V = THREE.Vector3;
 export const TIERS = {
   // The first three use the short drawing code in mini.js. The scene is drawn at up to px pixels and enlarged to the screen's own sharpness, up to out pixels.
-  mini: { mini: 1, near: 22, thin: 1, trees: [0, 40, 8.6, 18, 1300], ssr: 0, rain: 900, msaa: 0, tex: 512, pano: 1024, sunMap: 1024, nrm: 2048, env: 0, lod: 1.25, grass: 6500, shrubs: 1500, crags: .45, rocks: .4, ao: 0, mb: 0, rays: 0, sh: 1024, march: [.42, 7], aniso: 2, px: .45e6, out: 1.1e6 },
-  low: { mini: 1, near: 32, thin: 1, trees: [0, 54, 8.2, 17, 1400], ssr: 0, rain: 1400, msaa: 0, tex: 512, pano: 1024, sunMap: 1024, nrm: 2048, env: 0, lod: 1.5, grass: 13000, shrubs: 2600, crags: .5, rocks: .5, ao: 0, mb: 0, rays: 0, sh: 1024, march: [.36, 9], aniso: 2, px: .85e6, out: 2e6 },
+  mini: { mini: 1, near: 22, thin: 1, trees: [0, 40, 8.6, 18, 1300], ssr: 0, rain: 900, msaa: 0, tex: 512, pano: 1024, sunMap: 1024, nrm: 2048, env: 0, lod: 1.25, grass: 6500, shrubs: 1500, crags: .45, rocks: .4, ao: 0, mb: 0, rays: 0, sh: 1024, march: [.42, 7], aniso: 2, px: .6e6, out: 1.4e6 },
+  low: { mini: 1, near: 32, thin: 1, trees: [0, 54, 8.2, 17, 1400], ssr: 0, rain: 1400, msaa: 0, tex: 512, pano: 1024, sunMap: 1024, nrm: 2048, env: 0, lod: 1.5, grass: 13000, shrubs: 2600, crags: .5, rocks: .5, ao: 0, mb: 0, rays: 0, sh: 1024, march: [.36, 9], aniso: 4, px: 1.05e6, out: 2.1e6 },
   phone: { mini: 1, near: 45, thin: 1, trees: [0, 66, 8, 16, 1600], ssr: 0, rain: 1800, msaa: 0, tex: 1024, pano: 2048, sunMap: 1024, nrm: 2048, env: 0, lod: 1.7, grass: 20000, shrubs: 4000, crags: .6, rocks: .6, ao: 0, shr: 1, mb: 0, rays: 1, sh: 1536, march: [.30, 11], aniso: 4, px: 1.25e6, out: 2.8e6 },
   phoneplus: { lite: 1, near: 62, trees: [22, 84, 7.4, 14, 2200], ssr: 0, rain: 2600, msaa: 4, tex: 1024, pano: 2048, sunMap: 1024, nrm: 2048, lod: 2, grass: 30000, shrubs: 6000, crags: .8, rocks: .8, ao: 1, mb: 0, rays: 1, sh: 1536, march: [.14, 24], aniso: 4, px: 1.55e6, out: 3.2e6 },
   medium: { lite: 1, near: 62, trees: [0, 74, 7.2, 13, 2300], ssr: 12, msaa: 2, tex: 1024, pano: 2048, sunMap: 1024, nrm: 2048, lod: 1.8, grass: 30000, shrubs: 6000, crags: .8, rocks: .8, ao: 1, mb: 1, rays: 1, sh: 1536, march: [.14, 24], aniso: 4, px: 1.4e6 },
   high: { trees: [34, 108, 6.3, 11.2, 3800], envs: 512, ssr: 26, rain: 4200, msaa: 4, tex: 1024, pano: 2048, sunMap: 2048, nrm: 4096, lod: 2.5, grass: 76000, shrubs: 15000, rocks: 1, ao: 1, mb: 1, rays: 1, sh: 2048, march: [.10, 36], aniso: 8, px: 2.4e6 },
   ultra: { trees: [52, 150, 5.7, 10, 6000], envs: 512, ssr: 36, rain: 6500, msaa: 4, tex: 1024, pano: 4096, sunMap: 2048, nrm: 4096, lod: 3.4, grass: 130000, shrubs: 26000, rocks: 1.6, ao: 1, mb: 1, rays: 1, sh: 3072, march: [.055, 60], aniso: 16, px: 8.4e6 } };
 // Which level for which speed (see speed.js), best first. Phones have their own two; the rest is shared.
-const LADDER = { desk: [['high', .52], ['medium', .22], ['low', .075], ['mini', 0]], hand: [['phoneplus', .34], ['phone', .10], ['low', .05], ['mini', 0]] }, WAS = { ultra: 'high' };
+const LADDER = { desk: [['high', .52], ['medium', .22], ['low', .09], ['mini', 0]], hand: [['phoneplus', .34], ['phone', .10], ['low', .05], ['mini', 0]] }, WAS = { ultra: 'high' };
 export const TIMES = {
   morning: { name: 'Morning', az: 104, el: 20, cov: .46, mie: 1.0, haze: .9, csh: .4, tint: [1, .93, .80], exp: .32, warm: [1.0, 1, 1] },
   noon: { name: 'Midday', az: 168, el: 54, cov: .48, mie: .8, haze: .8, csh: .55, exp: .27, warm: [1, 1, 1] },
