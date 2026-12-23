@@ -88,11 +88,13 @@ export async function shaders(r, id) {
   return { n: l.length, async ready(ms) { const t = performance.now(); while (performance.now() - t < ms && l.some(([p]) => !gl.getProgramParameter(p, ex.COMPLETION_STATUS_KHR))) await new Promise(q => setTimeout(q, 15)); }, drop() { for (const [p, hs] of l) { hs.forEach(h => gl.deleteShader(h)); gl.deleteProgram(p); } l.length = 0; } };
 }
 
+// the land takes longest to open, so it starts the moment this file runs
+const land = { near: read(FIRST[0], b => open('heights', b, 5)), mask: read(FIRST[2], b => open('masks', b)), road: read(FIRST[1], b => JOBS.road(b)), far: read(FIRST[5], b => open('heights', b, 1)), fmask: read(FIRST[6], b => open('masks', b)) }; for (const k in land) land[k].catch(() => {});
 // what the road cannot do without. Two waves, so that the land is being built while the rest is still on its way
 export function loadAll(r, q, carFile) {
   net.list = [...FIRST, ...THEN, carFile]; net.need = net.list.reduce((a, n) => a + size(n), 0); hire();
   const A = { leaf: null }, set = async (k, p) => { A[k] = await p; }; A.ground = new Ground(r, q.tex, q.aniso);
-  A.first = Promise.all([set('near', read(FIRST[0], b => open('heights', b, 5))), set('road', read(FIRST[1], b => JOBS.road(b))), set('mask', read(FIRST[2], b => open('masks', b))), Promise.all([img(FIRST[3]), img(FIRST[4])]).then(([c, b]) => A.ground.start(c, b)), set('far', read(FIRST[5], b => open('heights', b, 1))), set('fmask', read(FIRST[6], b => open('masks', b)))]);
+  A.first = Promise.all([set('near', land.near), set('road', land.road), set('mask', land.mask), Promise.all([img(FIRST[3]), img(FIRST[4])]).then(([c, b]) => A.ground.start(c, b)), set('far', land.far), set('fmask', land.fmask)]);
   const near = past(FIRST.reduce((a, n) => a + size(n), 0) / net.need * .9), then = f => near.then(f);
   A.second = Promise.all([set('props', then(() => model(THEN[0]))), then(() => model(THEN[1])).then(l => A.driver = l[0].geometry), then(() => img(THEN[2])).then(im => A.grass = cut(im)), then(() => model(carFile)).then(l => { A.car = l; A.carFile = carFile; }), ...F ? [then(() => img(THEN[3])).then(im => A.trees = cut(im)), set('timber', then(() => model(THEN[4]))), import('./forest.js').catch(() => import('./forest.js?again')).then(m => A.Woods = m.Woods)] : [then(() => img(THEN[3])).then(im => A.leaf = cut(im))]]);
   A.first.catch(() => {}); A.second.catch(() => {}); return A;
