@@ -261,9 +261,9 @@ void main(){vec3 p=vWPos;vec3 V=normalize(uCam-p);float dist=length(uCam-p);floa
     this.signs(side, put);
     // Whatever has a light version is placed twice: the detailed one near the car, and the light one that takes over from inside it further off.
     for (const k in L) {
-      const lf = k.endsWith('_l'), sm = k.startsWith('bush'), nr = this.nearR; if (k.startsWith('crag')) { const fr = k.endsWith('_far'); this.inst(fr && this.q.thin ? P[k.slice(0, 5) + '_lite'] : P[k], this.rockMat, L[k], fr ? { cell: 96, fade: q => clamp(260 * q, 300, 1000), inside: nr } : { cell: 48, fade: nr, to: .86 }); continue; }
+      const lf = k.endsWith('_l'), sm = k.startsWith('bush'), nr = this.nearR; if (k.startsWith('crag')) { const fr = k.endsWith('_far'), twins = (this.tw ||= {})[k.slice(0, 5)] ||= new Map(), wide = 96; this.inst(fr && this.q.thin ? P[k.slice(0, 5) + '_lite'] : P[k], this.rockMat, L[k], fr ? { cell: 96, fade: q => clamp(260 * q, 300, 1000), inside: nr, twins } : { cell: 48, fade: nr, to: .86, twins, wide }); continue; }
       const o = { shadow: !sm, cell: k.startsWith('truss') ? 200 : sm ? 180 : 360, fade: sm ? q => 330 * q + 60 : k === 'parapet' || k === 'rail' ? 1500 : k.startsWith('rock') ? q => clamp(1500 * q, 90, 420) : k === 'post' ? q => 480 : k === 'kmstone' ? 420 : k === 'logs' || k === 'stump' || k === 'fallen' ? 560 : 0 }, mt = lf ? this.leaf : k.startsWith('rock') ? this.rockMat : this.pm1;
-      if (P[k + '_far'] && !k.startsWith('rock')) { const twins = new Map(), cell = 128, wide = 256, r = nr * (/_t$/.test(k) ? 2 : /house|cabin|tower|gompa|chorten/.test(k) ? 1.5 : 1); this.inst(P[k + '_far'], mt, L[k], { ...o, cell: wide, inside: -r, twins }); this.inst(P[k], mt, L[k], { ...o, cell, fade: r, to: .985, twins, wide }); } else this.inst(P[k], mt, L[k], o);
+      if (P[k + '_far'] && !k.startsWith('rock')) { const twins = new Map(), cell = 128, wide = 256, r = /house|cabin|tower|stall|shelter|chorten/.test(k) ? Math.max(80, nr * 1.5) : nr * (/_t$/.test(k) ? 2 : 1); this.inst(P[k + '_far'], mt, L[k], { ...o, cell: wide, inside: -r, twins }); this.inst(P[k], mt, L[k], { ...o, cell, fade: r, to: .985, twins, wide }); } else this.inst(P[k], mt, L[k], o);
     }
     this.L = L; if (!FOREST) this.yaks(R, side);
   }
