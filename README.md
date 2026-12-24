@@ -38,7 +38,7 @@ The menu opens at once. The first visit to a road downloads about 9 MB before yo
 
 ## Playing with friends
 
-Press Play with friends, open a room and send the link. The players' devices find each other through PeerJS's free public service and then talk directly to each other, so only share a code with people you know. Some college and office networks block this; mobile data usually works.
+Press Play with friends, open a room and send the link. The players' devices find each other through PeerJS's free public service and then talk directly to each other. Where a network does not allow that (mobile data, many college and office networks), the game switches by itself to a free public relay, [itty.ws](https://ittysockets.com), and locks the messages with a key made from the room code so that the relay cannot read them. Only share a code with people you know.
 
 ## Run it on your computer
 
