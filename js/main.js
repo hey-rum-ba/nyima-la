@@ -246,10 +246,13 @@ class Game {
     if (f > slow) { A.up = 0; if (A.rise && A.t - A.rise < 4) { A.calm = A.t + (A.rest = Math.min(240, (A.rest || 8) * 2)); A.rise = 0; }
       if (f > goal * 1.5 || this.scale < .9) this.ease(1); if (this.scale > least) { if (A.t > A.wait) { A.f0 = f; if (this.scale === 1) A.full = f; set(this.scale * clamp(Math.sqrt(goal * .94 / f), .6, .94), .3); } return; }
       if (!this.cut) { this.ease(2); A.hold = .8; return; } if (A.full && f > A.full * .95 && Math.abs(f - 1 / 30) < .0015 && A.t > A.wait) { A.wait = A.t + A.back; A.back = Math.min(600, A.back * 3); set(1, 1); return; } // a steady 30 that no saving changes: that is the browser's doing
-      if (f > (M ? 1 / 27 : 1 / 32) && A.t > A.wait) { A.bad += f; if (A.bad > .3) this.lighter(); } return; }
+      if (f > (M ? 1 / 27 : 1 / 32) && A.t > A.wait) { const k = this.spare(); if (k < 3 && document.hasFocus()) { A.bad += f; if (A.bad > (k > 1.3 ? 1.5 : .3)) this.lighter(); } } return; }
     A.bad = 0; if (f < goal * 1.04 && this.scale < 1 && A.t > (A.calm || 0)) { const quick = f < .0105; if ((A.up += quick ? 3 : 1) > 5) { A.up = quick ? 4 : 0; A.rise = A.t; set(this.scale * (quick ? 1.18 : 1.08), .3); } } else A.up = 0;
   }
   ease(n) { const q = this.q, w = this.world; if (n > 0 && !this.trim) { this.trim = true; w.reachT = .8; q.ao = 0; q.mb = 0; } if (n > 1 && !this.cut) { this.cut = true; w.reachT = .55; q.rays = 0; q.lod = Math.min(q.lod, Math.max(1, q.lod * .75)); w.uMarch.value.set(Math.max(.2, w.uMarch.value.x), Math.min(16, w.uMarch.value.y)); } }
+  // How many times over the timing test says this level is within reach. Far within, and slow all the same: the machine is busy with something else,
+  // which is no reason to give up a level of picture for good.
+  spare() { const need = LADDER[this.mobile ? 'hand' : 'desk'].find(a => a[0] === (WAS[this.tier] || this.tier))?.[1]; return need && this.speed?.score ? this.speed.score / need : 0; }
   // Too heavy for this machine. On the title page nothing is lost by starting again one level lower; on the road the player decides.
   lighter() {
     const L = this.ladder, k = L.indexOf(WAS[this.tier] || this.tier), to = this.tier === 'ultra' ? 'high' : L[k + 1]; this.ad.bad = -3; if (!to || this.asked) return; if (prefs.quality === 'auto' && !new URLSearchParams(location.search).has('q')) { tooMuch(this.tier); if (this.mode === 'title' && !this.ui.stack.length) { location.reload(); return; } } else if (this.mode === 'title') return; this.asked = true;
