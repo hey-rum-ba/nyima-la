@@ -6,7 +6,8 @@ A 3D driving game that runs in the browser, on a computer or a phone.
 
 - Two roads: a 15.8 km loop over a high desert pass, and an 11 km loop through a cedar valley
 - Three cars that handle differently, with damage, punctures and gears
-- Indian road traffic that signals and gives way
+- Indian road traffic that signals, gives way and answers your horn
+- A map that turns with the car and shows the traffic
 - Free drive, races against five rivals, and a time trial with a ghost
 - Times of day, rain, snow, and a photo mode
 - Keyboard, gamepad and touch, and steering by turning the phone
@@ -21,9 +22,14 @@ The menu opens at once. The first visit to a road downloads about 9 MB before yo
 | A, D | Steer |
 | Space | Handbrake |
 | C | Camera |
-| T | Lights |
-| F | Horn |
+| H | Horn, for as long as you hold it. Slower traffic moves over |
+| O | Map: close by, or the whole road |
+| R | A new car on the road, at once |
+| T | Next time of day or weather |
+| L | Headlights |
 | V | Self-drive |
+| P | Photo mode |
+| U | Hide the dials |
 
 ## Run it on your computer
 
