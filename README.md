@@ -10,6 +10,9 @@ A 3D driving game that runs in the browser, on a computer or a phone.
 - Three cars that handle differently, with damage, punctures and gears
 - Indian road traffic that signals, gives way and answers your horn
 - A map that turns with the car and shows the traffic
+- Today's run: one short run a day, the same for everyone, with medals, a streak and a result to paste into a chat
+- Race a friend's ghost: finish a run, send the link, and they drive against your car whenever they open it
+- Crash videos: filmed again from the roadside in slow motion, upright, with sound, ready to send
 - Free drive, races against five rivals, and a time trial with a ghost
 - Play with friends: up to six in a room, with a code or a link, driving together or racing each other
 - Times of day, rain, snow, and a photo mode
@@ -33,6 +36,8 @@ The menu opens at once. The first visit to a road downloads about 9 MB before yo
 | T | Next time of day or weather |
 | L | Headlights |
 | V | Self-drive |
+| K | Make a video of the last crash, or of the last ten seconds |
+| Backspace | Start a timed run again |
 | P | Photo mode |
 | U | Hide the dials |
 
@@ -40,10 +45,18 @@ The menu opens at once. The first visit to a road downloads about 9 MB before yo
 
 Press Play with friends, open a room and send the link. The players' devices find each other through PeerJS's free public service and then talk directly to each other. Where a network does not allow that (mobile data, many college and office networks), the game switches by itself to a free public relay, [itty.ws](https://ittysockets.com), and locks the messages with a key made from the room code so that the relay cannot read them. Only share a code with people you know.
 
+## Today's run and ghosts
+
+A new run opens at midnight in India. The road, the car and the weather are the same for everyone that day, and your best try counts. Repairs cost five seconds. The link you send holds your whole drive in about 300 letters, so nothing is stored on a server. Times are kept in your browser and can be altered by anyone who really wants to: this is for beating friends, not for prizes.
+
+## Crash videos
+
+After a crash, press K or the button. The game films the last seconds again from the roadside, adds the sound, and gives you an MP4 of about ten seconds. It is made on your own device and is not uploaded anywhere. Chrome, Edge and Safari make the best files.
+
 ## Run it on your computer
 
 It has no build step, but it needs a web server: run `python3 -m http.server` in this folder and open http://localhost:8000.
 
 ## Credits
 
-Rock, scree, sand and grass textures are scans from [ambientCG](https://ambientcg.com) (CC0). Drawn with [three.js](https://threejs.org) (MIT, see `vendor/three-LICENSE.txt`). Friends are connected with [PeerJS](https://peerjs.com) (MIT, see `vendor/peer-LICENSE.txt`). The roads, mountains, cars and traffic were made for this game and are not real places or brands.
+Rock, scree, sand and grass textures are scans from [ambientCG](https://ambientcg.com) (CC0). Drawn with [three.js](https://threejs.org) (MIT, see `vendor/three-LICENSE.txt`). Friends are connected with [PeerJS](https://peerjs.com) (MIT, see `vendor/peer-LICENSE.txt`). Videos are packed with [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) (MIT, licence at the top of the file). The roads, mountains, cars and traffic were made for this game and are not real places or brands.

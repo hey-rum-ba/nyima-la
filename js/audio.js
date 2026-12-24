@@ -3,7 +3,7 @@ import { clamp, lerp } from './common.js';
 export class Audio {
   constructor() { this.on = false; this.music = true; }
   start() {
-    if (this.c) { this.c.resume(); return; } const c = this.c = new (window.AudioContext || window.webkitAudioContext)(), sr = c.sampleRate; this.out = c.createGain(); this.out.gain.value = 0; const cp = c.createDynamicsCompressor(); cp.threshold.value = -16; this.lp = c.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 20000; this.out.connect(this.lp).connect(cp).connect(c.destination); this.out.gain.linearRampToValueAtTime(.8, c.currentTime + 1.5);
+    if (this.c) { this.c.resume(); return; } const c = this.c = this.ctx || new (window.AudioContext || window.webkitAudioContext)(), sr = c.sampleRate; this.out = c.createGain(); this.out.gain.value = 0; const cp = c.createDynamicsCompressor(); cp.threshold.value = -16; this.lp = c.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 20000; this.out.connect(this.lp).connect(cp).connect(c.destination); this.out.gain.linearRampToValueAtTime(.8, c.currentTime + 1.5);
     const buf = (len, f) => { const b = c.createBuffer(1, len * sr | 0, sr), d = b.getChannelData(0); f(d); return b; }, loop = (b, dest, rate = 1) => { const s = c.createBufferSource(); s.buffer = b; s.loop = true; s.playbackRate.value = rate; s.connect(dest); s.start(); return s; };
     const noise = buf(3, d => { let p = 0; for (let i = 0; i < d.length; i++) { d[i] = Math.random() * 2 - 1; } for (let i = 0; i < 4000; i++) { const k = i / 4000; d[i] = d[i] * k + d[d.length - 4000 + i] * (1 - k); } });
     // four-cylinder engine: one buffer holds 8 firing strokes at 1500 rpm, each slightly different
