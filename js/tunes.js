@@ -3,16 +3,21 @@
 // player has pressed something here. Spotify does not allow its player or its songs inside a game, so it and every other app play by themselves,
 // and the game turns its own music off and its engine down to make room.
 const $ = id => document.getElementById(id), KEY = 'nyima.tunes';
-export const STATIONS = [ // to begin with; the player's own come on top of these
-  { v: 'jfKfPfyJRdk', n: 'Lofi radio', d: 'Lofi Girl, live' },
-  { v: '4xDzrJKXOOY', n: 'Synthwave radio', d: 'Lofi Girl, live' }];
+// To begin with; the player's own come on top of these. "UULF" and a channel's code is that channel's newest videos, which lasts, while a live
+// stream's address changes whenever it is started again.
+export const STATIONS = [
+  { l: 'UULFXuO_AmrcE16fDoNiq9JZZg', n: 'Coke Studio India', d: 'Newest songs' },
+  { l: 'UULFSJ4gkVC6NrvII8umztf0Ow', n: 'Lofi Girl', d: 'Slow beats, long mixes' },
+  { v: '4xDzrJKXOOY', n: 'Synthwave radio', d: 'Lofi Girl, live' },
+  { l: 'UULFOxqgCwgOqC2lMqC5PYz_Dg', n: 'Chillhop Music', d: 'Jazz and hip hop beats' },
+  { l: 'UULF_aEa8K-EOJ3D6gOs7HcyNg', n: 'NoCopyrightSounds', d: 'Electronic' }];
 // what a pasted link points at: a video, a playlist, or the reason it cannot be used
 export function parse(t) {
   t = t.trim(); if (/^[\w-]{11}$/.test(t)) return { v: t }; if (/spotify\.|^spotify:/i.test(t)) return { no: 'spotify' }; let u; try { u = new URL(/^https?:/i.test(t) ? t : 'https://' + t); } catch { return { no: 'link' }; }
   const h = u.hostname.replace(/^(www|m|music)\./, ''), q = u.searchParams; let v = null; if (h === 'youtu.be') v = u.pathname.slice(1, 12); else if (h === 'youtube.com' || h === 'youtube-nocookie.com') v = q.get('v') || /^\/(?:shorts|live|embed|v)\/([\w-]{11})/.exec(u.pathname)?.[1]; else return { no: 'link' };
   const l = q.get('list'); if (l && !/^(RD|UL|WL|LL|LM)/.test(l) && /^[\w-]{12,64}$/.test(l)) return { l, i: Math.max(0, (+q.get('index') || 1) - 1) }; if (l && !v) return { no: 'private' }; return /^[\w-]{11}$/.test(v || '') ? { v } : { no: 'link' }; // mixes and private lists only exist for the person signed in
 }
-const WHY = { 2: 'That link does not work', 5: 'This one cannot play in a browser', 100: 'That video is gone or private', 101: 'Its owner does not allow it to play outside YouTube', 150: 'Its owner does not allow it to play outside YouTube', 153: 'YouTube could not tell which site is asking, so it will not play here' };
+const WHY = { 2: 'That link does not work', 5: 'This one cannot play in a browser', 100: 'That video is gone or private', 101: 'YouTube will not play this one outside its own site', 150: 'YouTube will not play this one outside its own site', 153: 'YouTube could not tell which site is asking, so it will not play here' };
 const MARKS = { play: 'M8 5v14l11-7z', pause: 'M7 5h4v14H7zM13 5h4v14h-4z', next: 'M6 5l9 7-9 7zM16 5h3v14h-3z', prev: 'M18 5l-9 7 9 7zM5 5h3v14H5z' };
 
 export class Tunes {
@@ -38,7 +43,7 @@ export class Tunes {
   // make room: the game's own music stops and the engine drops back while something else is playing
   apply() {
     const own = this.s.src === 'own', yt = this.playing, a = this.g.audio; a.music = this.g.prefs.music && !own && !yt; a.room = own ? .5 : yt ? .42 : 1; try { if (navigator.audioSession) navigator.audioSession.type = own ? 'ambient' : 'auto'; } catch { } // on an iPhone this lets another app go on playing
-    document.body.classList.toggle('yt', !!this.shown); $('t-bar').hidden = !this.now; $('t-now').textContent = this.now ? this.now.n : ''; this.mark('t-play', yt ? 'pause' : 'play'); $('t-play').setAttribute('aria-label', yt ? 'Pause' : 'Play');
+    document.body.classList.toggle('yt', !!this.shown); $('t-bar').hidden = !this.now; $('t-now').textContent = this.now ? this.title || this.now.n : ''; this.mark('t-play', yt ? 'pause' : 'play'); $('t-play').setAttribute('aria-label', yt ? 'Pause' : 'Play');
   }
   list() {
     const row = (s, mine) => { const li = document.createElement('li'), b = document.createElement('button'), n = document.createElement('b'), d = document.createElement('span'); n.textContent = s.n; d.textContent = s.d || (s.l ? 'Playlist' : 'Video'); b.append(n, d); b.setAttribute('aria-pressed', !!this.now && this.now.v === s.v && this.now.l === s.l); b.onclick = () => this.play(s); li.append(b); if (mine) { const x = document.createElement('button'); x.className = 'x'; x.textContent = 'Remove'; x.setAttribute('aria-label', 'Remove ' + s.n); x.onclick = () => { this.s.mine = this.s.mine.filter(q => q !== s); this.keep(); this.list(); }; li.append(x); } return li; };
@@ -54,15 +59,17 @@ export class Tunes {
     return this.api ||= new Promise((yes, no) => { const t = setTimeout(() => no(new Error('slow')), 15000); window.onYouTubeIframeAPIReady = () => { clearTimeout(t); yes(window.YT); }; const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = () => { clearTimeout(t); no(new Error('blocked')); }; document.head.append(s); }).catch(e => { this.api = null; throw e; });
   }
   async play(s) {
-    this.now = s; this.s.src = 'youtube'; this.shown = true; $('ytbox').hidden = false; this.say('Opening YouTube'); this.apply(); this.list(); if (innerWidth < 560) this.open(false); this.fit(); const me = this.turn = {};
-    try { const YT = await this.load(); if (this.turn !== me) return; if (!this.p) await new Promise(q => { this.p = new YT.Player('yt', { width: '100%', height: '100%', playerVars: { playsinline: 1, rel: 0, origin: location.origin }, events: { onReady: q, onStateChange: e => this.state(e.data), onError: e => this.wrong(e.data), onAutoplayBlocked: () => this.say('Press play on the picture once') } }); }); if (this.turn !== me) return; this.say(''); this.p.setVolume(this.s.vol); if (s.l) this.p.loadPlaylist({ list: s.l, listType: 'playlist', index: s.i || 0 }); else this.p.loadVideoById(s.v); }
+    this.now = s; this.sent = false; this.title = ''; this.miss = 0; this.s.src = 'youtube'; this.shown = true; $('ytbox').hidden = false; this.say('Opening YouTube'); this.apply(); this.list(); if (innerWidth < 560) this.open(false); this.fit(); const me = this.turn = {};
+    try { const YT = await this.load(); if (this.turn !== me) return; if (!this.p) await new Promise(q => { this.p = new YT.Player('yt', { width: '100%', height: '100%', playerVars: { playsinline: 1, rel: 0, origin: location.origin }, events: { onReady: q, onStateChange: e => this.state(e.data), onError: e => this.wrong(e.data), onAutoplayBlocked: () => this.say('Press play on the picture once') } }); }); if (this.turn !== me) return; this.p.setVolume(this.s.vol); if (this.used) { this.p.stopVideo(); await new Promise(q => setTimeout(q, 300)); if (this.turn !== me) return; } this.used = true; this.say(''); // without the stop, a second playlist only starts when a third is asked for
+      this.sent = true; if (s.l) this.p.loadPlaylist({ list: s.l, listType: 'playlist', index: s.i || 0 }); else this.p.loadVideoById(s.v); }
     catch (e) { if (this.turn !== me) return; this.stop(); this.say(e.message === 'blocked' || e.message === 'slow' ? 'YouTube could not be reached from here' : 'That did not play'); this.g.ui.toast('YouTube could not be reached', 3000); }
   }
   state(n) { // 1 playing, 2 paused, 0 ended, 3 fetching
-    if (n === 1) { this.playing = true; this.say(''); const t = this.p.getVideoData?.().title, s = this.now; if (t && s) { $('t-now').textContent = t; if (this.s.mine.includes(s) && /^(Playlist|Video)$/.test(s.n)) { s.n = t.slice(0, 80); this.keep(); this.list(); } } if (this.quiet?.size) { this.held = true; this.p.pauseVideo(); return; } } else if (n === 2) this.playing = false; else if (n === 0) { this.playing = false; if (this.now && !this.now.l) this.skip(1); }
-    this.apply(); if (n === 1 && this.p.getVideoData?.().title) $('t-now').textContent = this.p.getVideoData().title;
+    if (n === 1) { this.playing = true; this.say(''); const t = this.p.getVideoData?.().title, s = this.now; if (t && s && this.sent) { this.title = t; if (this.s.mine.includes(s) && /^(Playlist|Video)$/.test(s.n)) { s.n = t.slice(0, 80) + (s.l ? ' and more' : ''); this.keep(); this.list(); } } if (this.quiet?.size) { this.held = true; this.p.pauseVideo(); return; } } else if (n === 2) this.playing = false; else if (n === 0) { this.playing = false; if (this.now && !this.now.l) this.skip(1); }
+    this.apply();
   }
-  wrong(n) { const t = WHY[n] || 'That did not play'; this.playing = false; this.say(t); this.g.ui.toast(t, 3800); this.apply(); }
+  wrong(n) { if (this.now?.l && [100, 101, 150].includes(n) && (this.miss = (this.miss || 0) + 1) < 6) { setTimeout(() => this.now?.l && this.p.nextVideo(), 600); return; } // one song in a list that may not play here: on to the next
+    const t = WHY[n] || 'That did not play'; this.playing = false; this.say(t); this.g.ui.toast(t, 3800); this.apply(); }
   toggle() { if (!this.p || !this.now) return this.play(this.now || this.all[0]); this.playing ? this.p.pauseVideo() : this.p.playVideo(); }
   skip(d) { if (!this.now) return this.play(this.all[0]); if (this.now.l && this.p) { const l = this.p.getPlaylist?.()?.length || 0, i = this.p.getPlaylistIndex?.() ?? 0; if (l > 1 && i + d >= 0 && i + d < l) return d > 0 ? this.p.nextVideo() : this.p.previousVideo(); } const a = this.all, k = a.findIndex(s => s.v === this.now.v && s.l === this.now.l); this.play(a[(k + d + a.length) % a.length]); }
   stop() { this.turn = null; this.p?.stopVideo?.(); this.playing = false; this.shown = false; this.now = null; $('ytbox').hidden = true; this.apply(); this.list(); }
