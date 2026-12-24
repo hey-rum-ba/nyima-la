@@ -36,8 +36,9 @@ export const TIMES = {
   rain: { name: 'Monsoon rain', az: 205, el: 34, cov: .90, mie: 2.5, haze: 2.4, mist: .8, over: 1, rain: 1, exp: .34, warm: [.97, 1, 1.03], sat: .97, lamp: .7 } };
 
 for (const k in MAP.times) Object.assign(TIMES[k], MAP.times[k]);
-const prefs = Object.assign({ quality: 'auto', time: 'golden', paint: 'Clay red', unit: 'km/h', sound: true, music: true, traffic: true, manual: false, cam: 0, zoom: 1, damage: true, blur: true, car: 'kiang', wet: true, course: 'lake', level: 'easy', tilt: false, feel: 'normal', flip: false, vol: 100, v: 1 }, (() => { try { return JSON.parse(localStorage.getItem('nyima.prefs')) || {}; } catch { return {}; } })());
+const prefs = Object.assign({ quality: 'auto', time: 'golden', paint: 'Clay red', unit: 'km/h', sound: true, music: true, traffic: true, manual: false, cam: 0, zoom: 1, damage: true, blur: true, car: 'kiang', wet: true, course: 'lake', level: 'easy', tilt: false, feel: 'normal', flip: false, vol: 40, v: 1 }, (() => { try { return JSON.parse(localStorage.getItem('nyima.prefs')) || {}; } catch { return {}; } })());
 if (!CARS[prefs.car]) prefs.car = 'kiang'; if (!COURSES[prefs.course]) prefs.course = Object.keys(COURSES)[0]; if (prefs.v < 2) { prefs.v = 2; prefs.traffic = true; } // new traffic: show it once even if it was switched off before
+if (prefs.v < 3) { prefs.v = 3; if (prefs.vol === 100) prefs.vol = 40; } // the game used to start at full volume; whoever never touched it gets the new start too
 export const save = () => { try { localStorage.setItem('nyima.prefs', JSON.stringify(prefs)); } catch { } };
 
 const next = () => new Promise(q => setTimeout(q, 0));
