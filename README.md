@@ -1,5 +1,7 @@
 # Nyima La
 
+> **Music build.** This branch is a fork of the live game that adds your own music: YouTube in its own player, and a mode that makes room for Spotify or any other app. The live game is on `main` and does not have it yet.
+
 A 3D driving game that runs in the browser, on a computer or a phone.
 
 **Play it: https://hey-rum-ba.github.io/nyima-la/**
