@@ -36,13 +36,13 @@ export const TIMES = {
   rain: { name: 'Monsoon rain', az: 205, el: 34, cov: .90, mie: 2.5, haze: 2.4, mist: .8, over: 1, rain: 1, exp: .34, warm: [.97, 1, 1.03], sat: .97, lamp: .7 } };
 
 for (const k in MAP.times) Object.assign(TIMES[k], MAP.times[k]);
-const prefs = Object.assign({ quality: 'auto', time: 'golden', paint: 'Clay red', unit: 'km/h', sound: true, music: true, traffic: true, manual: false, cam: 0, zoom: 1, damage: true, blur: true, car: 'kiang', wet: true, course: 'lake', level: 'easy', tilt: false, feel: 'normal', v: 1 }, (() => { try { return JSON.parse(localStorage.getItem('nyima.prefs')) || {}; } catch { return {}; } })());
+const prefs = Object.assign({ quality: 'auto', time: 'golden', paint: 'Clay red', unit: 'km/h', sound: true, music: true, traffic: true, manual: false, cam: 0, zoom: 1, damage: true, blur: true, car: 'kiang', wet: true, course: 'lake', level: 'easy', tilt: false, feel: 'normal', flip: false, v: 1 }, (() => { try { return JSON.parse(localStorage.getItem('nyima.prefs')) || {}; } catch { return {}; } })());
 if (!CARS[prefs.car]) prefs.car = 'kiang'; if (!COURSES[prefs.course]) prefs.course = Object.keys(COURSES)[0]; if (prefs.v < 2) { prefs.v = 2; prefs.traffic = true; } // new traffic: show it once even if it was switched off before
 export const save = () => { try { localStorage.setItem('nyima.prefs', JSON.stringify(prefs)); } catch { } };
 
 const next = () => new Promise(q => setTimeout(q, 0));
 class Game {
-  constructor() { this.prefs = prefs; this.mode = 'load'; this.keys = {}; this.time = 0; this.scale = 1; this.fade = 0; this.look = 0; this.lookT = 0; this.camP = new V(); this.camQ = new THREE.Quaternion(); this.shot = 0; this.shotT = 0; this.acc = 0; this.ts = 1; this.slow = 0; this.slowTo = 1; this.tr = 0; this.cc = 0; this.wreck = null; this.fix = null; this.flash = 0; this.ph = { yaw: .6, pitch: .16, dist: 7.5, fov: 40, ap: .45, x: 0, y: .9 }; this.touch = { steer: 0, gas: 0, brk: 0 }; this.tilt = new Tilt(); this.tilt.feel = prefs.feel; }
+  constructor() { this.prefs = prefs; this.mode = 'load'; this.keys = {}; this.time = 0; this.scale = 1; this.fade = 0; this.look = 0; this.lookT = 0; this.camP = new V(); this.camQ = new THREE.Quaternion(); this.shot = 0; this.shotT = 0; this.acc = 0; this.ts = 1; this.slow = 0; this.slowTo = 1; this.tr = 0; this.cc = 0; this.wreck = null; this.fix = null; this.flash = 0; this.ph = { yaw: .6, pitch: .16, dist: 7.5, fov: 40, ap: .45, x: 0, y: .9 }; this.touch = { steer: 0, gas: 0, brk: 0 }; this.tilt = new Tilt(); this.tilt.feel = prefs.feel; this.tilt.flip = prefs.flip; }
   // Getting ready. The menu works from the first moment. Everything the road needs is downloaded and built behind it; a choice made before that is
   // done is carried out as soon as it can be. The finest ground pictures and the traffic follow while the player is already moving.
   async boot() {
