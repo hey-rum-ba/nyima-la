@@ -89,7 +89,7 @@ export class Room {
   tidy() { if (this.host) { for (const [p, n] of this.net) if (now() - n.last > 14000) this.drop(p); } else if (now() - (this.lastHost || now()) > 14000) this.end('lost'); }
   // ---------- those who come in
   async join(code, name, again = 0) {
-    if (this.state !== 'out') return; code = asCode(code); if (code.length < 5) { this.note = 'A room code has five letters and numbers.'; this.ui(); return false; } const me = this.begin(name); let P = null; try { P = await this.lib(); } catch { } if (this.turn !== me) return; this.code = code; this.again = again; let known = false; try { known = sessionStorage.getItem('nyima.far') === code; } catch { }
+    if (this.state !== 'out') return; code = asCode(code); if (code.length < 5) { this.note = 'A room code has five letters and numbers.'; this.ui(); return false; } const me = this.begin(name); let P = null; try { P = await this.lib(); } catch { } if (this.turn !== me) return; this.code = code; this.tries = again; let known = false; try { known = sessionStorage.getItem('nyima.far') === code; } catch { }
     const until = now() + (again ? 9000 : 22000), live = () => this.turn === me && this.state === 'busy'; let p = null, opened = false, knocks = 0, asked = 0, bad = !P, far = known || !P;
     // the relay is made ready at once but only used when the direct way has failed or is taking long
     const hi = c => this.tell(c, { k: 'hi', v: VER, map: MAP.id, ...this.mine() }), take = c => { c.on('data', m => { if (this.turn === me && this.talk === c && m && typeof m === 'object') { this.lastHost = now(); this.hear(m); } }); c.on('close', () => { if (this.turn !== me || this.talk !== c) return; if (this.on) this.end('lost'); else if (live() && !c.far) turn(); }); return c; };
@@ -104,7 +104,7 @@ export class Room {
     p.on('open', () => { if (!opened) { opened = true; knock(); } });
   }
   // it did not work out. After a lost connection there are a few more tries before giving up.
-  miss(why) { const n = this.again, c = this.code, m = this.name; if (n && n < 4 && why !== 'service') { this.shut(); this.note = 'Reconnecting to the room'; this.ui(); setTimeout(() => this.state === 'out' && this.code === c && this.join(c, m, n + 1), 1500); return false; } if (n) { this.g.ui.toast(WHY.lost, 4000); return this.fail(why === 'none' ? 'lost' : why); } return this.fail(why); }
+  miss(why) { const n = this.tries, c = this.code, m = this.name; if (n && n < 4 && why !== 'service') { this.shut(); this.note = 'Reconnecting to the room'; this.ui(); setTimeout(() => this.state === 'out' && this.code === c && this.join(c, m, n + 1), 1500); return false; } if (n) { this.g.ui.toast(WHY.lost, 4000); return this.fail(why === 'none' ? 'lost' : why); } return this.fail(why); }
   // ---------- both
   mine() { const p = this.g.prefs; return { id: this.id ?? 0, name: this.name, car: p.car, paint: p.paint }; }
   card(id, m) { return { id: clamp(id | 0, 0, MAX - 1), name: clean(m.name) || 'Driver', car: CARS[m.car] ? m.car : 'kiang', paint: PAINTS[m.paint] ? m.paint : 'Clay red' }; }
