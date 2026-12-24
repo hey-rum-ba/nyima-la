@@ -62,7 +62,8 @@ export class Room {
   // the host's clock, in thousandths of a second
   clock() { return now() + (this.host ? 0 : this.skew || 0); }
   async lib() { return this.P ||= (self.__Peer || (await import('../vendor/peer.min.js')).Peer); }
-  opts() { return self.__peerOpts || { debug: 0 }; }
+  // the library's own helpers for devices that cannot reach each other directly, with one more way in for networks that only let ordinary web traffic out
+  opts() { return self.__peerOpts || { debug: 0, config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478', 'turn:eu-0.turn.peerjs.com:3478?transport=tcp'], username: 'peerjs', credential: 'peerjsp' }], sdpSemantics: 'unified-plan' } }; }
   fail(why) { const t = WHY[why] || WHY.reach; this.shut(); this.note = t; this.ui(); return false; }
   shut() { clearTimeout(this.to); this.turn = null; const p = this.peer; this.peer = null; this.talk = this.fast = null; this.net.clear(); this.state = 'out'; try { p?.destroy(); } catch { } }
   begin(name) { this.name = clean(name) || 'Driver'; try { localStorage.setItem('nyima.name', this.name); } catch { } this.note = ''; this.state = 'busy'; this.ui(); return this.turn = {}; }
