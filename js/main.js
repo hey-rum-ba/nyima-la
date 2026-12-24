@@ -240,6 +240,7 @@ class Game {
   adapt(dt) {
     const A = this.ad ||= { t: 0, hold: 1.5, miss: 0, wait: 0, back: 30, up: 0, bad: 0, l: [] }; if (dt > 3 || document.hidden || this.mode === 'photo') { A.l.length = 0; return; } A.t += dt; if ((A.hold -= dt) > 0) { A.l.length = 0; return; }
     A.l.push(dt); let sum = 0; for (const x of A.l) sum += x; if (sum < .45 || A.l.length < 4 && sum < 1.5) return; const l = A.l.sort((a, b) => a - b), top = l[l.length - 1] > 2.2 * l[l.length >> 1] ? l.pop() : 0, f = (sum - top) / l.length; A.l = []; this.ft = f; // one long frame is a hiccup, not a slow machine
+    if (f > .45 && (this.speed?.score || 0) > .15) return; // a capable chip at one or two frames a second: the browser is holding back a window nobody is looking at
     const M = this.mobile, goal = M ? 1 / 47 : 1 / 57, slow = goal * 1.16, least = Math.max(.42, Math.min(.72, Math.sqrt(.21e6 / this.q.px))), set = (s, h) => { this.scale = clamp(s, least, 1); this.rs(); A.hold = h; }, w = this.world;
     if (A.f0) { A.miss = f > A.f0 * .955 ? A.miss + 1 : 0; A.f0 = 0; if (A.miss >= 2 && f > slow) { A.miss = 0; if (!this.cut) this.ease(2); else { A.wait = A.t + A.back; A.back = Math.min(600, A.back * 3); set(1, 1); return; } } }
     if (f > slow) { A.up = 0; if (A.rise && A.t - A.rise < 4) { A.calm = A.t + (A.rest = Math.min(240, (A.rest || 8) * 2)); A.rise = 0; }
