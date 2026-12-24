@@ -28,7 +28,7 @@ export class Tunes {
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.hush('tab', true); else this.hush('tab', false); }); this.mark('t-prev', 'prev'); this.mark('t-next', 'next'); this.mark('t-play', 'play'); this.apply(); this.list();
   }
   // a slider that is heard while it moves
-  slide(id, out, f) { const e = $(id); e.oninput = () => { f(+e.value); $(out).textContent = e.value; this.apply(); this.keep(); }; e.onchange = () => e.blur(); }
+  slide(id, out, f) { const e = $(id); e.oninput = () => { f(+e.value); $(out).textContent = e.value; this.apply(); this.keep(); this.g.ui.vol?.(); }; e.onchange = () => e.blur(); }
   hear(v) { const g = this.g, p = g.prefs, a = g.audio; if (v > 0 && !p.sound) { p.sound = true; g.keep(); } a.on = p.sound; a.start(); a.quick = true; clearTimeout(this.qt); this.qt = setTimeout(() => a.quick = false, 800); }
   // which of the kept loudnesses counts now: the one beside YouTube also while something is being chosen there
   get kind() { return this.s.src === 'own' ? 'own' : this.playing || this.s.src === 'youtube' && !$('tunes').hidden ? 'youtube' : 'game'; }
