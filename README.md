@@ -25,7 +25,7 @@ The menu opens at once. The first visit to a road downloads about 9 MB before yo
 | C | Camera |
 | H | Horn, for as long as you hold it. Slower traffic moves over |
 | O | Map: close by, or the whole road |
-| F | Full screen |
+| F11 | Full screen, or press the button at the top |
 | , and . | Quieter, louder |
 | R | A new car on the road, at once |
 | T | Next time of day or weather |
