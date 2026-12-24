@@ -20,5 +20,6 @@ export async function speed(gl, gpu) {
   const o = { v: 1, gpu, score: +score.toFixed(4) }; if (score) write(o); return o;
 }
 // the game ran badly at a level: never choose it again by itself (for a fortnight, in case the machine was only busy)
-export const tooMuch = tier => { const o = read(); if (!o.v) return; o.cap = tier; o.when = Date.now(); write(o); };
-export const capOf = o => o.cap && Date.now() - (o.when || 0) < 12096e5 ? o.cap : null;
+export const tooMuch = tier => { const o = read(); if (!o.v) return; o.cap = tier; o.cv = 2; o.when = Date.now(); write(o); };
+export const capOf = o => o.cap && o.cv === 2 && // earlier versions gave up a level too easily: theirs do not count
+  Date.now() - (o.when || 0) < 12096e5 ? o.cap : null;

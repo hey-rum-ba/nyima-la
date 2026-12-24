@@ -12,7 +12,7 @@ import { Audio } from './audio.js';
 import { Race, COURSES, LEVELS } from './race.js';
 import { UI } from './ui.js';
 import { MAP } from './maps.js';
-import { Tilt } from './tilt.js';
+import { Tilt, hold } from './tilt.js';
 
 const V = THREE.Vector3;
 export const TIERS = {
@@ -25,7 +25,7 @@ export const TIERS = {
   high: { trees: [34, 108, 6.3, 11.2, 3800], envs: 512, ssr: 26, rain: 4200, msaa: 4, tex: 1024, pano: 2048, sunMap: 2048, nrm: 4096, lod: 2.5, grass: 76000, shrubs: 15000, rocks: 1, ao: 1, mb: 1, rays: 1, sh: 2048, march: [.10, 36], aniso: 8, px: 2.4e6 },
   ultra: { trees: [52, 150, 5.7, 10, 6000], envs: 512, ssr: 36, rain: 6500, msaa: 4, tex: 1024, pano: 4096, sunMap: 2048, nrm: 4096, lod: 3.4, grass: 130000, shrubs: 26000, rocks: 1.6, ao: 1, mb: 1, rays: 1, sh: 3072, march: [.055, 60], aniso: 16, px: 8.4e6 } };
 // Which level for which speed (see speed.js), best first. Phones have their own two; the rest is shared.
-const LADDER = { desk: [['high', .52], ['medium', .22], ['low', .09], ['mini', 0]], hand: [['phoneplus', .34], ['phone', .10], ['low', .05], ['mini', 0]] }, WAS = { ultra: 'high' };
+const LADDER = { desk: [['high', .52], ['medium', .22], ['low', .09], ['mini', 0]], hand: [['phoneplus', .24], ['phone', .10], ['low', .05], ['mini', 0]] }, WAS = { ultra: 'high' };
 export const TIMES = {
   morning: { name: 'Morning', az: 104, el: 20, cov: .46, mie: 1.0, haze: .9, csh: .4, tint: [1, .93, .80], exp: .32, warm: [1.0, 1, 1] },
   noon: { name: 'Midday', az: 168, el: 54, cov: .48, mie: .8, haze: .8, csh: .55, exp: .27, warm: [1, 1, 1] },
@@ -126,7 +126,7 @@ class Game {
       s = Math.random() * L; if (had.some((q, k) => gap(q, s) < (i < 120 ? 1500 - 350 * k : 500))) continue; if (w.falls.some(([f]) => { const d = ((f - s) % L + L) % L; return d < 170 || d > L - 25; })) continue; let ok = true; for (let d = -12; d <= 60 && ok; d += 4) { const j = Math.floor(((s + d + L) % L) / c.st) % c.n; if (c.br[j] || Math.abs(c.k[j]) > .02) ok = false; } if (ok) break; }
     s = Math.round(s); had.unshift(s); had.length = Math.min(had.length, 4); save(); return s;
   }
-  start(m, s) { if (!this.live) return this.hold(() => this.start(m, s)); if (s < 0) s += this.world.passS; this.titleMenu = false; this.audio.on = prefs.sound; this.audio.start(); this.tt = m === 'trial'; this.race.stop(); this.trial.reset(); this.auto = false; this.clean(); this.world.mend(); if (m === 'race') { const g = this.race.start(prefs.course, prefs.level, this.car); this.car.place(g.s, g.t); this.pr = g.pr; this.car.draft = 0; for (let i = 0; i < 20; i++) this.car.step(1 / 60, { steer: 0, throttle: 0, brake: 1, park: true }); } else { const at = this.tt ? this.trial.start : s ?? this.anywhere(); this.traffic.scatter(at, prefs.traffic === 'busy' ? 1150 : 2000); this.traffic.clear(at); this.traffic.lane = -LANE; this.car.place(at, -LANE); } this.car.info = this.world.near(this.car.p.x, this.car.p.z); this.okS = this.car.info.s; this.mode = 'drive'; if (this.ad) { this.ad.hold = 1; this.ad.f0 = 0; } this.fd = 0; this.snapCam = true; this.snap = 2; this.fade = 0; this.post.first = true; this.ui.play(this.tt, m === 'race'); }
+  start(m, s) { if (!this.live) return this.hold(() => this.start(m, s)); if (s < 0) s += this.world.passS; this.titleMenu = false; this.audio.on = prefs.sound; this.audio.start(); this.tt = m === 'trial'; this.race.stop(); this.trial.reset(); this.auto = false; this.clean(); this.world.mend(); if (m === 'race') { const g = this.race.start(prefs.course, prefs.level, this.car); this.car.place(g.s, g.t); this.pr = g.pr; this.car.draft = 0; for (let i = 0; i < 20; i++) this.car.step(1 / 60, { steer: 0, throttle: 0, brake: 1, park: true }); } else { const at = this.tt ? this.trial.start : s ?? this.anywhere(); this.traffic.scatter(at, prefs.traffic === 'busy' ? 1150 : 2000); this.traffic.clear(at); this.traffic.lane = -LANE; this.car.place(at, -LANE); } this.car.info = this.world.near(this.car.p.x, this.car.p.z); this.okS = this.car.info.s; this.mode = 'drive'; if (this.ad) { this.ad.hold = 1; this.ad.tried = 0; } this.fd = 0; this.snapCam = true; this.snap = 2; this.fade = 0; this.post.first = true; this.ui.play(this.tt, m === 'race'); }
   async startRace() { if (!this.live) return this.hold(() => { this.ui.show('p-race'); this.startRace(); }); if (this.calling) return; if (!this.race.cars) { this.calling = true; this.ui.wait(true); try { await this.race.load(this.mobile || this.q.near < 30 ? 3 : 5); this.race.show(true); try { await Promise.race([this.r.compileAsync(this.scene, this.cam), new Promise(q => setTimeout(q, 5000))]); } catch { } this.warm(); this.race.show(false); } catch (e) { console.error(e); this.ui.wait(false, 'The other cars did not load. Check the connection and try again.'); return; } finally { this.calling = false; } this.ui.wait(false); if (this.mode !== 'menu' && this.mode !== 'title') return; } this.start('race'); }
   keep() { save(); }
   zoom(k) { prefs.zoom = clamp((prefs.zoom || 1) * k, .7, 1.9); save(); }
@@ -138,7 +138,7 @@ class Game {
   async shoot() { this.wantShot = true; }
 
   controls() {
-    const K = this.keys, on = (...a) => a.some(k => K[k]) ? 1 : 0; const o = { steer: on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft'), throttle: on('KeyW', 'ArrowUp'), brake: on('KeyS', 'ArrowDown'), hand: !!K.Space, analog: false, up: this.upg, down: this.dn }; this.upg = this.dn = false; this.lookT = on('KeyQ') ? 1.35 : on('KeyE') ? -1.35 : on('KeyB') ? Math.PI : 0; const T = this.touch; if (T.on) { o.steer = o.steer || (this.tilt.on ? this.tilt.steer : T.steer); o.throttle = Math.max(o.throttle, T.gas); o.brake = Math.max(o.brake, T.brk); o.analog = true; }
+    const K = this.keys, on = (...a) => a.some(k => K[k]) ? 1 : 0; const o = { steer: on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft'), throttle: on('KeyW', 'ArrowUp'), brake: on('KeyS', 'ArrowDown'), hand: !!K.Space, analog: false, up: this.upg, down: this.dn }; this.upg = this.dn = false; this.lookT = on('KeyQ') ? 1.35 : on('KeyE') ? -1.35 : on('KeyB') ? Math.PI : 0; const T = this.touch; if (T.on) { o.steer = o.steer || (this.tilt.on ? this.tilt.steer * hold(this.car.speed) : T.steer); o.throttle = Math.max(o.throttle, T.gas); o.brake = Math.max(o.brake, T.brk); o.analog = true; }
     for (const p of navigator.getGamepads?.() || []) { if (!p || !p.connected || p.axes.length < 2) continue; const x = p.axes[0], d = Math.abs(x) < .09 ? 0 : (x - Math.sign(x) * .09) / .91, b = i => p.buttons[i]?.value || 0; if (d || b(7) || b(6)) { o.analog = true; if (d) o.steer = Math.sign(d) * Math.abs(d) ** 1.5; o.throttle = Math.max(o.throttle, b(7)); o.brake = Math.max(o.brake, b(6)); } if (b(0)) o.hand = true; const e = (i, f) => { const k = 'g' + i; if (b(i) > .5 && !this[k]) f(); this[k] = b(i) > .5; }; e(3, () => this.press('KeyC')); e(9, () => this.press('Escape')); e(2, () => this.press('KeyR')); e(1, () => this.press('KeyF')); e(4, () => this.dn = true); e(5, () => this.upg = true); if (Math.abs(p.axes[2] || 0) > .25) this.lookT = -p.axes[2] * 2.2; }
     return o;
   }
@@ -230,32 +230,46 @@ class Game {
   }
   loop(t) {
     requestAnimationFrame(t => this.loop(t)); if (this.busy()) return; const raw = (t - this.last) / 1000; this.last = t; if (raw <= 0) return; const dt = Math.min(raw, .1);
-    const J = this.sunJob; if (J) { this.fade = Math.max(0, this.fade - dt * 4); if (this.fade <= 0) { J.g ||= this.sky.set(TIMES[J.id]); for (let i = 0; i < 2; i++) if (J.g.next().done) { this.applyTime(); this.sunJob = null; this.ad && (this.ad.hold = 1, this.ad.f0 = 0); break; } if (this.sunJob) return; } } else this.fade = Math.min(1, this.fade + dt * 1.6);
+    const J = this.sunJob; if (J) { this.fade = Math.max(0, this.fade - dt * 4); if (this.fade <= 0) { J.g ||= this.sky.set(TIMES[J.id]); for (let i = 0; i < 2; i++) if (J.g.next().done) { this.applyTime(); this.sunJob = null; this.ad && (this.ad.hold = 1, this.ad.tried = 0); break; } if (this.sunJob) return; } } else this.fade = Math.min(1, this.fade + dt * 1.6);
     if (this.mode !== 'drive') this.padMenu(); if (this.mode !== 'menu' || this.titleMenu) this.step(dt * (this.mode === 'drive' ? this.ts : 1), dt); this.draw(dt); { const gl = this.r.getContext(), f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); if (f) { this.fen.push(f); gl.flush(); } } this.ui.tick(dt); if (this.mode === 'drive' && raw < .4) this.fd = this.fd ? this.fd + (raw - this.fd) * Math.min(.05, raw / 2.5) : raw; this.adapt(raw);
   }
   get stats() { return `${{ mini: 'lowest', phone: 'phone', phoneplus: 'high phone' }[this.tier] || this.tier} quality, ${Math.round(1 / (this.fd || this.ft || .0167))} frames a second${this.fd ? ' while driving' : ''}, ${this.post.h} lines${this.q.out ? ' on a ' + this.r.domElement.height + ' line screen' : ''}${this.q.out || this.speed ? ', ' + this.gpu.replace(/^ANGLE \(|, OpenGL.*$|\)$/g, '') + (this.speed ? `, speed ${this.speed.score.toFixed(2)}` : '') : ''}`; }
-  // Keep the picture moving. Twice a second the frame time is looked at. When it is too long, everything that can give way does so at once and by as much
-  // as is needed: grass, soft shadows, and above all the number of dots drawn. When cutting dots changes nothing twice in a row the browser itself is
-  // holding the rate (energy saver, 30 Hz screen), so full sharpness comes back. If the lowest setting still stutters, a lighter level is offered.
+  // Keep the picture moving without spoiling it. Twice a second the frame time is looked at. How much of the picture may give way depends on what the
+  // timing test said: a chip that carries its level easily is slow because of something else (the road still coming in, a window behind another one,
+  // other programs), so there it takes seconds of proof, the picture stays sharp enough to look right, and whatever turns out not to help is put back.
+  // A chip at the edge of its level reacts at once.
   adapt(dt) {
-    const A = this.ad ||= { t: 0, hold: 1.5, miss: 0, wait: 0, back: 30, up: 0, bad: 0, l: [] }; if (dt > 3 || document.hidden || this.mode === 'photo') { A.l.length = 0; return; } A.t += dt; if ((A.hold -= dt) > 0) { A.l.length = 0; return; }
+    const A = this.ad ||= { t: 0, hold: 1.5, l: [], slow: 0, good: 0, bad: 0, wait: 0, back: 30, calm: 0, rest: 8, miss: 0, hope: 0 }, T = this.times, k = this.spare(), strong = k >= 1.25 || !!TIERS[prefs.quality], loaded = !!T.full || performance.now() - (T.ready || 0) > 45000;
+    if (dt > 3 || document.hidden || !document.hasFocus() || this.mode === 'photo' || strong && !loaded) { A.l.length = 0; A.slow = 0; A.hold = Math.max(A.hold, .8); return; }
+    A.t += dt; if ((A.hold -= dt) > 0) { A.l.length = 0; return; }
     A.l.push(dt); let sum = 0; for (const x of A.l) sum += x; if (sum < .45 || A.l.length < 4 && sum < 1.5) return; const l = A.l.sort((a, b) => a - b), top = l[l.length - 1] > 2.2 * l[l.length >> 1] ? l.pop() : 0, f = (sum - top) / l.length; A.l = []; this.ft = f; // one long frame is a hiccup, not a slow machine
-    if (f > .45 && (this.speed?.score || 0) > .15) return; // a capable chip at one or two frames a second: the browser is holding back a window nobody is looking at
-    const M = this.mobile, goal = M ? 1 / 47 : 1 / 57, slow = goal * 1.16, least = Math.max(.42, Math.min(.72, Math.sqrt(.21e6 / this.q.px))), set = (s, h) => { this.scale = clamp(s, least, 1); this.rs(); A.hold = h; }, w = this.world;
-    if (A.f0) { A.miss = f > A.f0 * .955 ? A.miss + 1 : 0; A.f0 = 0; if (A.miss >= 2 && f > slow) { A.miss = 0; if (!this.cut) this.ease(2); else { A.wait = A.t + A.back; A.back = Math.min(600, A.back * 3); set(1, 1); return; } } }
-    if (f > slow) { A.up = 0; if (A.rise && A.t - A.rise < 4) { A.calm = A.t + (A.rest = Math.min(240, (A.rest || 8) * 2)); A.rise = 0; }
-      if (f > goal * 1.5 || this.scale < .9) this.ease(1); if (this.scale > least) { if (A.t > A.wait) { A.f0 = f; if (this.scale === 1) A.full = f; set(this.scale * clamp(Math.sqrt(goal * .94 / f), .6, .94), .3); } return; }
-      if (!this.cut) { this.ease(2); A.hold = .8; return; } if (A.full && f > A.full * .95 && Math.abs(f - 1 / 30) < .0015 && A.t > A.wait) { A.wait = A.t + A.back; A.back = Math.min(600, A.back * 3); set(1, 1); return; } // a steady 30 that no saving changes: that is the browser's doing
-      if (f > (M ? 1 / 27 : 1 / 32) && A.t > A.wait) { const k = this.spare(); if (k < 3 && document.hasFocus()) { A.bad += f; if (A.bad > (k > 1.3 ? 1.5 : .3)) this.lighter(); } } return; }
-    A.bad = 0; if (f < goal * 1.04 && this.scale < 1 && A.t > (A.calm || 0)) { const quick = f < .0105; if ((A.up += quick ? 3 : 1) > 5) { A.up = quick ? 4 : 0; A.rise = A.t; set(this.scale * (quick ? 1.18 : 1.08), .3); } } else A.up = 0;
+    if (f > (k >= 1.25 ? .09 : .45) && (this.speed?.score || 0) > .15) return; // a capable chip at a few frames a second: the browser is holding back a window nobody is looking at
+    const M = this.mobile, goal = M ? 1 / 47 : 1 / 57, slow = strong ? M ? 1 / 36 : 1 / 44 : goal * 1.16, least = { ultra: .75, high: .75, medium: .7, phoneplus: .7 }[this.tier] || Math.max(.5, Math.min(.72, Math.sqrt(.32e6 / this.q.px))), set = (s, h) => { this.scale = clamp(s, least, 1); this.rs(); A.hold = h; };
+    if (f <= slow) { // fast enough
+      A.slow = A.bad = 0; A.tried = 0; if (f > slow * .92) { A.good = 0; return; } A.good += sum;
+      if (this.scale < 1) { const quick = f < slow * .6; if (A.t > A.calm && A.good > (quick ? .4 : 1.3)) { A.good = 0; A.rise = A.t; set(this.scale * (quick ? 1.25 : 1.12), .3); } }
+      else if (this.eased && A.good > 12 && A.t > A.hope) { A.good = 0; A.back2 = A.t; this.ease(this.eased - 1); A.hold = .8; } return;
+    }
+    A.good = 0; A.slow += sum; if (A.rise && A.t - A.rise < 4) { A.calm = A.t + (A.rest = Math.min(45, A.rest * 1.6)); A.rise = 0; }
+    if (A.back2 && A.t - A.back2 < 8) { A.back2 = 0; A.hope = A.t + 240; this.ease(this.eased + 1); A.hold = .8; return; }
+    // Did drawing fewer dots help? By now it should show: were the dots the trouble, the time would have dropped nearly as much as they did.
+    if (A.tried) { A.tried = 0; const less = 1 - this.scale ** 2, won = 1 - f / A.full; A.miss = won < .3 * less ? A.miss + 1 : 0; if (A.miss > 1 || less > .4 && won < .1) { A.miss = 0; A.wait = A.t + A.back; A.back = Math.min(600, A.back * 3); set(1, .8); return; } }
+    if (A.slow < (strong ? 2.2 : 0)) return; if (!strong && f > goal * 1.5 && !this.eased && A.t > (A.vain || 0)) this.ease(1);
+    if (this.scale > least && A.t > A.wait) { if (this.scale === 1) A.full = f; A.tried = 1; set(this.scale * clamp(Math.sqrt(goal * .94 / f), strong ? .84 : .6, .94), .3); return; }
+    if ((this.eased || 0) < 2 && A.t > (A.vain || 0)) { A.e0 ||= f; this.ease((this.eased || 0) + 1); A.slow = 0; A.hold = 1.2; return; }
+    if (A.e0) { const vain = f > A.e0 * .95 && this.scale === 1; A.e0 = 0; if (vain) { this.ease(0); A.vain = A.t + 300; A.hold = .8; return; } } // nothing helps: it is not the picture that is slow
+    if (loaded && k < 3 && f > (M ? 1 / 27 : 1 / 32) && !(Math.abs(f - 1 / 30) < .0025 && A.t < Math.max(A.wait, A.vain || 0))) { A.bad += sum; if (A.bad > (strong ? 9 : 2.5)) this.lighter(); }
   }
-  ease(n) { const q = this.q, w = this.world; if (n > 0 && !this.trim) { this.trim = true; w.reachT = .8; q.ao = 0; q.mb = 0; } if (n > 1 && !this.cut) { this.cut = true; w.reachT = .55; q.rays = 0; q.lod = Math.min(q.lod, Math.max(1, q.lod * .75)); w.uMarch.value.set(Math.max(.2, w.uMarch.value.x), Math.min(16, w.uMarch.value.y)); } }
+  // 1: shorter grass, no soft shadows in the corners. 2: shorter still, no rays, shorter reflections. 0 puts it all back.
+  ease(n) {
+    const q = this.q, w = this.world, m = w.uMarch.value, o = this.whole ||= { ao: q.ao, mb: q.mb, rays: q.rays, lod: q.lod, x: m.x, y: m.y }; n = clamp(n, 0, 2); this.eased = n; w.reachT = [1, .85, .6][n]; q.ao = n ? 0 : o.ao; q.mb = n ? 0 : o.mb; q.rays = n > 1 ? 0 : o.rays; q.lod = n > 1 ? Math.min(o.lod, Math.max(1, o.lod * .75)) : o.lod; if (n > 1) m.set(Math.max(.2, o.x), Math.min(16, o.y)); else m.set(o.x, o.y);
+  }
   // How many times over the timing test says this level is within reach. Far within, and slow all the same: the machine is busy with something else,
   // which is no reason to give up a level of picture for good.
   spare() { const need = LADDER[this.mobile ? 'hand' : 'desk'].find(a => a[0] === (WAS[this.tier] || this.tier))?.[1]; return need && this.speed?.score ? this.speed.score / need : 0; }
   // Too heavy for this machine. On the title page nothing is lost by starting again one level lower; on the road the player decides.
   lighter() {
-    const L = this.ladder, k = L.indexOf(WAS[this.tier] || this.tier), to = this.tier === 'ultra' ? 'high' : L[k + 1]; this.ad.bad = -3; if (!to || this.asked) return; if (prefs.quality === 'auto' && !new URLSearchParams(location.search).has('q')) { tooMuch(this.tier); if (this.mode === 'title' && !this.ui.stack.length) { location.reload(); return; } } else if (this.mode === 'title') return; this.asked = true;
+    const L = this.ladder, k = L.indexOf(WAS[this.tier] || this.tier), to = this.tier === 'ultra' ? 'high' : L[k + 1]; this.ad.bad = -3; if (!to || this.asked) return; if (prefs.quality === 'auto' && !new URLSearchParams(location.search).has('q')) { tooMuch(this.tier); let once = false; try { once = !sessionStorage.getItem('nyima.step'); sessionStorage.setItem('nyima.step', '1'); } catch { } if (once && this.mode === 'title' && !this.ui.stack.length) { location.reload(); return; } } else if (this.mode === 'title') return; this.asked = true;
     this.ui.offer(() => { if (prefs.quality !== 'auto') { prefs.quality = to; save(); } try { if (this.mode === 'drive' && !this.comp) sessionStorage.setItem('nyima.back', String(Math.round(this.car.info?.s ?? MAP.start))); } catch { } if (new URLSearchParams(location.search).has('q')) location.search = ''; else location.reload(); });
   }
 }
