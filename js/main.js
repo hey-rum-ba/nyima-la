@@ -244,25 +244,26 @@ class Game {
     A.t += dt; if ((A.hold -= dt) > 0) { A.l.length = 0; return; }
     A.l.push(dt); let sum = 0; for (const x of A.l) sum += x; if (sum < .45 || A.l.length < 4 && sum < 1.5) return; const l = A.l.sort((a, b) => a - b), top = l[l.length - 1] > 2.2 * l[l.length >> 1] ? l.pop() : 0, f = (sum - top) / l.length; A.l = []; this.ft = f; // one long frame is a hiccup, not a slow machine
     if (f > (k >= 1.25 ? .09 : .45) && (this.speed?.score || 0) > .15) return; // a capable chip at a few frames a second: the browser is holding back a window nobody is looking at
-    const M = this.mobile, goal = M ? 1 / 47 : 1 / 57, slow = strong ? M ? 1 / 36 : 1 / 44 : goal * 1.16, least = { ultra: .75, high: .75, medium: .7, phoneplus: .7 }[this.tier] || Math.max(.5, Math.min(.72, Math.sqrt(.32e6 / this.q.px))), set = (s, h) => { this.scale = clamp(s, least, 1); this.rs(); A.hold = h; };
+    const M = this.mobile, goal = M ? 1 / 47 : 1 / 57, slow = strong ? M ? 1 / 36 : 1 / 42 : goal * 1.16, least = { ultra: .75, high: .75, medium: .7, phoneplus: .7 }[this.tier] || Math.max(.5, Math.min(.72, Math.sqrt(.32e6 / this.q.px))), set = (s, h) => { this.scale = clamp(s, least, 1); this.rs(); A.hold = h; };
     if (f <= slow) { // fast enough
-      A.slow = A.bad = 0; A.tried = 0; if (f > slow * .92) { A.good = 0; return; } A.good += sum;
+      A.slow = A.bad = 0; A.tried = 0; if (f > slow * .92) return; A.good += sum;
       if (this.scale < 1) { const quick = f < slow * .6; if (A.t > A.calm && A.good > (quick ? .4 : 1.3)) { A.good = 0; A.rise = A.t; set(this.scale * (quick ? 1.25 : 1.12), .3); } }
-      else if (this.eased && A.good > 12 && A.t > A.hope) { A.good = 0; A.back2 = A.t; this.ease(this.eased - 1); A.hold = .8; } return;
+      else if (this.eased && A.good > 8 && A.t > A.hope) { A.good = 0; A.back2 = A.t; this.ease(this.eased - 1, this.dots); A.hold = .8; } return;
     }
     A.good = 0; A.slow += sum; if (A.rise && A.t - A.rise < 4) { A.calm = A.t + (A.rest = Math.min(45, A.rest * 1.6)); A.rise = 0; }
-    if (A.back2 && A.t - A.back2 < 8) { A.back2 = 0; A.hope = A.t + 240; this.ease(this.eased + 1); A.hold = .8; return; }
+    if (A.back2 && A.t - A.back2 < 8) { A.back2 = 0; A.hope = A.t + 240; this.ease(this.eased + 1, this.dots); A.hold = .8; return; }
     // Did drawing fewer dots help? By now it should show: were the dots the trouble, the time would have dropped nearly as much as they did.
     if (A.tried) { A.tried = 0; const less = 1 - this.scale ** 2, won = 1 - f / A.full; A.miss = won < .3 * less ? A.miss + 1 : 0; if (A.miss > 1 || less > .4 && won < .1) { A.miss = 0; A.wait = A.t + A.back; A.back = Math.min(600, A.back * 3); set(1, .8); return; } }
-    if (A.slow < (strong ? 2.2 : 0)) return; if (!strong && f > goal * 1.5 && !this.eased && A.t > (A.vain || 0)) this.ease(1);
+    if (A.slow < (strong ? 3 : 0)) return; if (!strong && f > goal * 1.5 && !this.eased && A.t > (A.vain || 0)) this.ease(1);
     if (this.scale > least && A.t > A.wait) { if (this.scale === 1) A.full = f; A.tried = 1; set(this.scale * clamp(Math.sqrt(goal * .94 / f), strong ? .84 : .6, .94), .3); return; }
-    if ((this.eased || 0) < 2 && A.t > (A.vain || 0)) { A.e0 ||= f; this.ease((this.eased || 0) + 1); A.slow = 0; A.hold = 1.2; return; }
+    const dots = A.t > A.wait; if ((this.eased || 0) < (dots || !strong ? 2 : 1) && A.t > (A.vain || 0)) { A.e0 ||= f; this.ease((this.eased || 0) + 1, dots); A.slow = 0; A.hold = 1.2; return; }
     if (A.e0) { const vain = f > A.e0 * .95 && this.scale === 1; A.e0 = 0; if (vain) { this.ease(0); A.vain = A.t + 300; A.hold = .8; return; } } // nothing helps: it is not the picture that is slow
     if (loaded && k < 3 && f > (M ? 1 / 27 : 1 / 32) && !(Math.abs(f - 1 / 30) < .0025 && A.t < Math.max(A.wait, A.vain || 0))) { A.bad += sum; if (A.bad > (strong ? 9 : 2.5)) this.lighter(); }
   }
-  // 1: shorter grass, no soft shadows in the corners. 2: shorter still, no rays, shorter reflections. 0 puts it all back.
-  ease(n) {
-    const q = this.q, w = this.world, m = w.uMarch.value, o = this.whole ||= { ao: q.ao, mb: q.mb, rays: q.rays, lod: q.lod, x: m.x, y: m.y }; n = clamp(n, 0, 2); this.eased = n; w.reachT = [1, .85, .6][n]; q.ao = n ? 0 : o.ao; q.mb = n ? 0 : o.mb; q.rays = n > 1 ? 0 : o.rays; q.lod = n > 1 ? Math.min(o.lod, Math.max(1, o.lod * .75)) : o.lod; if (n > 1) m.set(Math.max(.2, o.x), Math.min(16, o.y)); else m.set(o.x, o.y);
+  // 1: shorter grass, no soft shadows in the corners. 2: shorter still, no rays, shorter reflections. 0 puts it all back. Where the number of dots made
+  // no difference, what is worked out dot by dot (shadows in the corners, rays, reflections) makes none either and stays.
+  ease(n, dots = true) {
+    const q = this.q, w = this.world, m = w.uMarch.value, o = this.whole ||= { ao: q.ao, mb: q.mb, rays: q.rays, lod: q.lod, x: m.x, y: m.y }; n = clamp(n, 0, 2); this.eased = n; this.dots = dots; const p = dots ? n : 0; w.reachT = [1, .85, .6][n]; q.ao = p ? 0 : o.ao; q.mb = p ? 0 : o.mb; q.rays = p > 1 ? 0 : o.rays; q.lod = n > 1 ? Math.min(o.lod, Math.max(1, o.lod * .75)) : o.lod; if (p > 1) m.set(Math.max(.2, o.x), Math.min(16, o.y)); else m.set(o.x, o.y);
   }
   // How many times over the timing test says this level is within reach. Far within, and slow all the same: the machine is busy with something else,
   // which is no reason to give up a level of picture for good.
