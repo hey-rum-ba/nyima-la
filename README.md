@@ -43,6 +43,10 @@ The menu opens at once. The first visit to a road downloads about 9 MB before yo
 
 Press Play with friends, open a room and send the link. The players' devices find each other through PeerJS's free public service and then talk directly to each other. Where a network does not allow that (mobile data, many college and office networks), the game switches by itself to a free public relay, [itty.ws](https://ittysockets.com), and locks the messages with a key made from the room code so that the relay cannot read them. Only share a code with people you know.
 
+## Full screen on an iPhone
+
+Apple does not let a web page fill an iPhone's screen. Tap Share in Safari, pick Add to Home Screen, and open the game from there: no address bar, and the picture runs to the edges. Your name, settings, streak and times go along the first time. The full screen button in the game shows the same steps. Everywhere else the button works directly.
+
 ## Today's run and ghosts
 
 A new run opens at midnight in India. The road, the car and the weather are the same for everyone that day, and your best try counts. Repairs cost five seconds. The link you send holds your whole drive in about 300 letters, so nothing is stored on a server. Times are kept in your browser and can be altered by anyone who really wants to: this is for beating friends, not for prizes.
