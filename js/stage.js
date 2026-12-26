@@ -63,6 +63,11 @@ const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; }
 export const mine = n => get('nyima.runs', {})[n] || null;
 export const streak = (n = today()) => { const s = get('nyima.streak', { n: 0, k: 0 }); return s.n >= n - 1 ? s.k : 0; };
 function keep(n, r) { const a = get('nyima.runs', {}); a[n] = r; for (const k of Object.keys(a).sort((x, y) => y - x).slice(30)) delete a[k]; put('nyima.runs', a); if (n === today()) { const s = get('nyima.streak', { n: 0, k: 0 }); if (s.n !== n) put('nyima.streak', { n, k: s.n === n - 1 ? s.k + 1 : 1 }); } }
+// The Home Screen copy of a web page on an iPhone starts with empty pockets. Name, settings, streak and times go along in its address, without the long ghosts of old runs.
+export function luggage() {
+  const o = {}; try { for (const k of Object.keys(localStorage)) { if (!/^nyima\.[a-z.]+$/.test(k) || /\.(back|duel|home|far)$/.test(k)) continue; let v = localStorage.getItem(k); if (k === 'nyima.runs') { const a = JSON.parse(v), n = today(); for (const i of Object.keys(a).sort((x, y) => y - x).slice(8)) delete a[i]; for (const i in a) if (+i !== n) delete a[i].g; v = JSON.stringify(a); } else if (/\.best\./.test(k)) v = JSON.stringify({ ...JSON.parse(v), rec: [] }); if (v.length < 1500) o[k] = v; } } catch { }
+  const b = new TextEncoder().encode(JSON.stringify(o)); let s = ''; for (const c of b) s += String.fromCharCode(c); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
 export const linkOf = (n, r, name) => HOME + 'run/?g=' + wrapUp({ n, t: r.t, name, bad: r.bad, path: unwrap(r.g)?.path || [] });
 export const said = (n, r, name) => { const d = plan(n); return `Nyima La, run ${n}: ${clock(r.t)} ${CUP[rank(r.t, d.ref)]}\n${r.sq.map(q => SQUARE[q]).join('')}\nRace my ghost: ${linkOf(n, r, name)}`; };
 export const clock = t => { t = Math.round(t * 100) / 100; const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s < 10 ? '0' : ''}${s.toFixed(2)}`; };
