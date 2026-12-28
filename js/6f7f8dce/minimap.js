@@ -1,7 +1,7 @@
 // The map in the corner. Close up it turns with the car, so what is ahead is always at the top, and shows the lie of the land, the water, the road and
 // everyone on it. Pressed, it opens out to the whole road. The land is painted once, a few rows at a time, from the same heights the mountains are made of.
-import { clamp, lerp } from './common.js?c841d776';
-import { MAP } from './maps.js?c841d776';
+import { clamp, lerp } from './common.js';
+import { MAP } from './maps.js';
 const HALF = 3072, INK = '#f5f0e6', ME = '#f2b632', AWAY = '#6fc9ff', TOWARDS = '#ff7447', DARK = '#14130f';
 export class MiniMap {
   constructor(w, el, fine) {

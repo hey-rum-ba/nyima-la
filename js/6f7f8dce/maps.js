@@ -16,5 +16,5 @@ export const MAPS = {
     glades: [[455, 1638, 92], [-120, -672, 120], [-705, -590, 62], [-766, -578, 30]], tower: [-766, -578, -700, -560],
     hamlet: [[1108, 13.5, 'cabin1'], [1132, -16, 'cabin0'], [1166, 14.5, 'cabin0'], [1172, -31, 'cabin1'], [1196, -14.5, 'cabin1'], [1214, 15, 'cabin1'], [1238, -17, 'cabin0'], [1262, 14, 'cabin0'], [1276, -30, 'cabin0'], [1296, -14, 'cabin1'], [1150, 33, 'cabin1'], [1246, 33, 'cabin0'], [5502, 22, 'cabin1'], [5700, 19, 'cabin1']],
     // valley mist, thicker towards the river, and a softer distance
-    times: { morning: { name: 'Misty morning', mist: 3.4, haze: 1.5, cov: .40, el: 23, exp: .34, sat: 1 }, noon: { mist: .15, haze: 1.1 }, golden: { mist: .55, haze: 1.4, el: 19, exp: .38 }, dusk: { mist: 1.5, haze: 1.6 }, night: { mist: 1.3, haze: 1.1 }, snow: { mist: 1.6, haze: 5 }, rain: { mist: 3.2, haze: 3.4 } } } };
+    times: { morning: { name: 'Misty morning', mist: 3.4, haze: 1.5, cov: .40, el: 23, exp: .34, sat: 1, beam: 1 }, noon: { mist: .15, haze: 1.1, beam: .7 }, golden: { mist: .55, haze: 1.4, el: 19, exp: .38, beam: 1 }, fresh: { mist: .7, haze: 1.2, el: 21, beam: .9 }, dusk: { mist: 1.5, haze: 1.6 }, night: { mist: 1.3, haze: 1.1 }, snow: { mist: 1.6, haze: 5 }, rain: { mist: 3.2, haze: 3.4 } } } };
 export const MAP = MAPS[self.__map] || MAPS.nyima;

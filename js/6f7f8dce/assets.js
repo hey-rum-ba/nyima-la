@@ -1,8 +1,8 @@
 // Loading. The menu comes first, then what the road cannot do without, then the finest ground pictures and the traffic.
-import * as THREE from '../vendor/three.min.js?276d0543';
-import { MAP } from './maps.js?c841d776';
-import { FILES } from './files.js?c841d776';
-import { JOBS } from './unpack.js?c841d776';
+import * as THREE from '../../vendor/three-276d0543.js';
+import { MAP } from './maps.js';
+import { FILES } from './files.js';
+import { JOBS } from './unpack.js';
 
 // Everything lives in pack/. js/files.js lists each file's size and a short fingerprint. A file that has been read once is kept in the
 // browser under that fingerprint, so it is only downloaded again when it has changed.
@@ -24,7 +24,8 @@ async function grab(name, low, again = true) {
     if (!stale.has(name)) { try { const hit = await (await store())?.match(key(name)); if (hit) { const b = new Uint8Array(await hit.arrayBuffer()); bump(name, size(name)); return b; } } catch { } }
     const o = stale.has(name) || !again ? { cache: 'reload' } : {}; if (low) o.priority = 'low'; const res = await fetch('pack/' + name + (self.__stamp ? '?' + (FILES[name]?.[1] || 0) : ''), o); if (!res.ok) throw new Error(name + ' ' + res.status);
     let out; if (!res.body) out = new Uint8Array(await res.arrayBuffer()); else { const rd = res.body.getReader(), parts = []; let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; bump(name, Math.min(size(name) * .999, n / 1e6)); } out = new Uint8Array(n); let k = 0; for (const p of parts) { out.set(p, k); k += p.length; } }
-    net.sent += out.length / 1e6; bump(name, size(name)); fresh.set(name, 1); return out;
+    const odd = self.__stamp && FILES[name] && Math.abs(out.length / 1e6 - size(name)) > .0006; if (odd && again) throw new Error(name + ' is not the right one'); // an old copy, from the minute in which a release spreads
+    net.sent += out.length / 1e6; bump(name, size(name)); if (!odd) fresh.set(name, 1); return out;
   } catch (e) { if (!again) throw e; await new Promise(r => setTimeout(r, 900)); return grab(name, low, false); }
 }
 async function read(name, use, low) {
@@ -35,7 +36,7 @@ async function read(name, use, low) {
 let crew = null; const here = (job, b, arg) => new Promise(r => setTimeout(r)).then(() => JOBS[job](b, arg));
 function hire() {
   if (crew) return crew; crew = { free: [], wait: [], all: 0, ok: null }; const n = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 2)); let first; crew.ok = new Promise(r => first = r); setTimeout(() => first(crew.all > 0), 4000);
-  for (let i = 0; i < n; i++) try { const w = new Worker(import.meta.resolve?.('./unpack.js?c841d776') || new URL('./unpack.js?c841d776', import.meta.url), { type: 'module' }); w.jobs = new Map(); w.onerror = e => { e.preventDefault?.(); w.dead = true; const k = crew.free.indexOf(w); if (k >= 0) { crew.free.splice(k, 1); crew.all--; } for (const j of w.jobs.values()) j.no(new Error('worker')); w.jobs.clear(); if (!crew.all) { first(false); crew.wait.splice(0).forEach(f => f(null)); } }; w.onmessage = ({ data }) => { if (data === 'up') { crew.all++; first(true); return give(w); } const [id, out, err] = data, j = w.jobs.get(id); if (!j) return; w.jobs.delete(id); give(w); err ? j.no(new Error(err)) : j.yes(out); }; } catch { }
+  for (let i = 0; i < n; i++) try { const w = new Worker(import.meta.resolve?.('./unpack.js') || new URL('./unpack.js', import.meta.url), { type: 'module' }); w.jobs = new Map(); w.onerror = e => { e.preventDefault?.(); w.dead = true; const k = crew.free.indexOf(w); if (k >= 0) { crew.free.splice(k, 1); crew.all--; } for (const j of w.jobs.values()) j.no(new Error('worker')); w.jobs.clear(); if (!crew.all) { first(false); crew.wait.splice(0).forEach(f => f(null)); } }; w.onmessage = ({ data }) => { if (data === 'up') { crew.all++; first(true); return give(w); } const [id, out, err] = data, j = w.jobs.get(id); if (!j) return; w.jobs.delete(id); give(w); err ? j.no(new Error(err)) : j.yes(out); }; } catch { }
   return crew;
 }
 const give = w => { const f = crew.wait.shift(); if (f) f(w); else crew.free.push(w); }; let ticket = 0;
@@ -82,10 +83,22 @@ export function rgbTex(p) { const t = new THREE.DataTexture(p.t, p.w, p.w); t.ma
 // Shaders take several seconds to prepare the first time. Their text is in pack/shaders.json, so that work starts at once, beside the downloads,
 // and is waiting in the browser's own store when the game asks for the same ones. If the text is out of date nothing breaks: it only takes longer.
 // Only browsers known to keep finished shaders do this; elsewhere the work would be done twice.
-export async function shaders(r, id) {
-  const gl = r.getContext(), ex = /Chrom(e|ium)\//.test(navigator.userAgent) && gl.getExtension('KHR_parallel_shader_compile'); if (!ex) return null; const l = []; try {
-    const j = await read(D + 'shaders.json', async b => open('text', b)), src = i => j.s[i].map(([a, n]) => j.l.slice(a, a + n).join('\n')).join('\n'); for (const [v, f] of j.t[id] || []) { const p = gl.createProgram(), hs = [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]].map(([t, i]) => { const h = gl.createShader(t); gl.shaderSource(h, src(i)); gl.compileShader(h); gl.attachShader(p, h); return h; }); gl.linkProgram(p); l.push([p, hs]); if (l.length % 6 === 0) await new Promise(q => setTimeout(q)); } } catch (e) { console.warn(e); }
-  return { n: l.length, async ready(ms) { const t = performance.now(); while (performance.now() - t < ms && l.some(([p]) => !gl.getProgramParameter(p, ex.COMPLETION_STATUS_KHR))) await new Promise(q => setTimeout(q, 15)); }, drop() { for (const [p, hs] of l) { hs.forEach(h => gl.deleteShader(h)); gl.deleteProgram(p); } l.length = 0; } };
+// Turning shader text into something the graphics chip can run takes seconds the first time a device sees it. So the work starts while the road is
+// still coming in, with texts that were collected beforehand. A few are asked for at a time, each in two steps, and never waited for: handing over
+// everything at once kept the browser itself waiting. The texts must match what three.js asks for later to the letter, and so must the fixed place of
+// "position", or the browser takes them for something new and starts over.
+const quick = /Chrom(e|ium)\//.test(navigator.userAgent); let list = null; export const texts = () => quick ? list ||= read(D + 'shaders.json', b => open('text', b)).catch(e => (console.warn(e), null)) : null;
+export function shaders(r, id) {
+  const gl = r.getContext(), ex = quick && gl.getExtension('KHR_parallel_shader_compile'); if (!ex) return null; const l = [], C = ex.COMPLETION_STATUS_KHR, nap = ms => new Promise(q => setTimeout(q, ms)); let first = Infinity, over = false;
+  (async () => {
+    const j = await texts(); if (!j) return; const src = i => j.s[i].map(([a, n]) => j.l.slice(a, a + n).join('\n')).join('\n'), T = j.t[id] || { l: [], n: 0 }; first = T.n; const cores = navigator.hardwareConcurrency || 4; let open = false; Promise.allSettled([land.near, land.mask, land.far]).then(() => { open = true; }); // opening the land needs the processor as well: leave it some room
+    for (let k = 0, busy; !over && (k < T.l.length || l.some(e => e.s < 2));) {
+      busy = 0; for (const e of l) { if (e.s === 0 && e.h.every(h => gl.getShaderParameter(h, C))) { gl.bindAttribLocation(e.p, 0, 'position'); gl.linkProgram(e.p); e.s = 1; } else if (e.s === 1 && gl.getProgramParameter(e.p, C)) e.s = 2; if (e.s < 2) busy++; }
+      for (const most = open ? Math.max(4, Math.min(10, cores)) : Math.max(3, Math.min(8, cores - 3)); k < T.l.length && busy < most; busy++) { const p = gl.createProgram(), h = T.l[k++].map((i, n) => { const h = gl.createShader(n ? gl.FRAGMENT_SHADER : gl.VERTEX_SHADER); gl.shaderSource(h, src(i)); gl.compileShader(h); gl.attachShader(p, h); return h; }); l.push({ p, h, s: 0 }); } await nap(8);
+    } })().catch(e => { console.warn(e); }).finally(() => { over = true; });
+  // the first ones are needed to start; the others belong to things that come later
+  const till = async (n, ms) => { const t = performance.now(); while (!over && performance.now() - t < ms && !(l.length >= n() && l.slice(0, n()).every(e => e.s === 2))) await nap(12); };
+  return { ready: ms => till(() => first, ms), rest: ms => till(() => Infinity, ms), drop() { over = true; for (const e of l) { e.h.forEach(h => gl.deleteShader(h)); gl.deleteProgram(e.p); } l.length = 0; } };
 }
 
 // the land takes longest to open, so it starts the moment this file runs
@@ -96,9 +109,9 @@ export function loadAll(r, q, carFile) {
   const A = { leaf: null }, set = async (k, p) => { A[k] = await p; }; A.ground = new Ground(r, q.tex, q.aniso);
   A.first = Promise.all([set('near', land.near), set('road', land.road), set('mask', land.mask), Promise.all([img(FIRST[3]), img(FIRST[4])]).then(([c, b]) => A.ground.start(c, b)), set('far', land.far), set('fmask', land.fmask)]);
   const near = past(FIRST.reduce((a, n) => a + size(n), 0) / net.need * .9), then = f => near.then(f);
-  A.second = Promise.all([set('props', then(() => model(THEN[0]))), then(() => model(THEN[1])).then(l => A.driver = l[0].geometry), then(() => img(THEN[2])).then(im => A.grass = cut(im)), then(() => model(carFile)).then(l => { A.car = l; A.carFile = carFile; }), ...F ? [then(() => img(THEN[3])).then(im => A.trees = cut(im)), set('timber', then(() => model(THEN[4]))), import('./forest.js?c841d776').catch(() => import('./forest.js?c841d776&again')).then(m => A.Woods = m.Woods)] : [then(() => img(THEN[3])).then(im => A.leaf = cut(im))]]);
+  A.second = Promise.all([set('props', then(() => model(THEN[0]))), then(() => model(THEN[1])).then(l => A.driver = l[0].geometry), then(() => img(THEN[2])).then(im => A.grass = cut(im)), then(() => model(carFile)).then(l => { A.car = l; A.carFile = carFile; }), ...F ? [then(() => img(THEN[3])).then(im => A.trees = cut(im)), set('timber', then(() => model(THEN[4]))), import('./forest.js').catch(() => import('./forest.js?again')).then(m => A.Woods = m.Woods)] : [then(() => img(THEN[3])).then(im => A.leaf = cut(im))]]);
   A.first.catch(() => {}); A.second.catch(() => {}); return A;
 }
 // fetched because somebody seems about to want it
 export const ahead = { models: l => past(1).then(() => l.forEach(n => model(n, true).catch(() => {}))), road: () => past(1).then(async () => { if (ahead.on || !await store()) return; ahead.on = 1; const o = F ? '' : 'forest/'; for (const n of ['terrain.png', 'road.json', 'ground.png', 'start-colours.jpg', 'start-bumps.jpg', 'mountains.png', 'farground.png', 'plants.webp', 'shaders.json'].map(n => o + n).concat(o ? ['forest/trees.webp', 'forest/timber.json'] : ['leaf.webp'])) try { if (!await saved(n)) { const b = await grab(n, true); if (fresh.delete(n)) await keep(n, b); } } catch { } }) };
-export const later = (A, frame, seen) => past(.97).then(async () => { const pic = n => img(n, true), t = model(LATER[4], true); t.catch(() => {}); return { traffic: t, ground: A.ground.small ? null : A.ground.finish(pic, frame, seen) }; });
+export const later = (A, frame, seen) => past(.97).then(async () => { const pic = n => img(n, true), t = model(LATER[4], true); t.catch(() => {}); return { traffic: t, ground: () => A.ground.small ? null : A.ground.finish(pic, frame, seen) }; });

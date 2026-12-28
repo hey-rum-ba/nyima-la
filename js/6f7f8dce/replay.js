@@ -1,6 +1,6 @@
 // The last half minute, remembered: where the car, its wheels and everything close to it were, thirty times a second and far more often while time runs slow, and what was hit.
 // It is what a crash video is made from. Everything goes into one block of numbers that is written over and over, so remembering costs nothing while driving.
-import * as THREE from '../vendor/three.min.js?276d0543';
+import * as THREE from '../../vendor/three-276d0543.js';
 const N = 900, NEAR = 14, EACH = 16, V = THREE.Vector3, Q = THREE.Quaternion;
 const keys = o => Object.keys(o).filter(k => typeof o[k] === 'number' || typeof o[k] === 'boolean'), copy = e => { const o = { ...e }; for (const k in o) { if (o[k]?.isVector3) o[k] = o[k].clone(); else if (Array.isArray(o[k])) o[k] = o[k].map(x => Array.isArray(x) ? x.slice() : x); } return o; };
 const BIG = { hit: 0, break: 14, boom: 30 };

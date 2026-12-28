@@ -1,10 +1,12 @@
 // The mountain: terrain level of detail, road, bridges, water, village, rocks, trees, flags.
-import * as THREE from '../vendor/three.min.js?276d0543';
-import { G, LITE, SSR, SURFACE, COMMON, NEAR, FAR, patch, pass, fs, rng, clamp, lerp, sstep } from './common.js?c841d776';
-import { HGT, MARCH } from './sky.js?c841d776';
-import { heightTex, rgbTex } from './assets.js?c841d776';
-import { MAP } from './maps.js?c841d776';
-import { PLANT } from './woods.js?c841d776';
+import * as THREE from '../../vendor/three-276d0543.js';
+import { G, LITE, SSR, SURFACE, COMMON, NEAR, FAR, patch, pass, fs, rng, clamp, lerp, sstep } from './common.js';
+import { HGT, MARCH } from './sky.js';
+import { heightTex, rgbTex } from './assets.js';
+import { TRACKS } from './snow.js';
+import { MAP } from './maps.js';
+const SNOWY = q => q.mini ? [] : ['SNOWY 1', ...(q.lite ? [] : ['SNOW_GLINT 1'])];
+import { PLANT } from './woods.js';
 
 const FOREST = !!MAP.forest, V3 = THREE.Vector3, M4 = THREE.Matrix4, ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 export class World {
@@ -37,11 +39,11 @@ export class World {
     const LM = `float lv=iT.w,sp=iT.z/32.;vec2 g0=position.xz;vec2 w0=iT.xy+g0*sp;float D=length(w0-uEyeXZ);float R=uLodR*exp2(lv);float k=smoothstep(.70,.97,D/R);vec2 g1=g0-fract(g0*.5)*2.*k;vec2 W=iT.xy+g1*sp;int L=int(lv);
  float hh;if(max(abs(W.x),abs(W.y))<3064.)hh=mix(hNear(W,min(L,4)),hNear(W,min(L+1,4)),k);else hh=hFar(W);`;
     const m = new THREE.MeshStandardMaterial({ roughness: 1 }); this.uEye = G.uEyeW;
-    patch(m, { key: 'terrain', uniforms: { uEyeXZ: this.uEye, uLodR: this.uLodR = { value: 48 * this.q.lod } }, vpars: 'attribute vec4 iT;uniform vec2 uEyeXZ;uniform float uLodR;' + HGT, v: [['#include <begin_vertex>', LM + 'vec3 transformed=vec3(W.x,hh,W.y);']],
-      fpars: SURFACE, f: [['#include <map_fragment>', `
+    patch(m, { key: 'terrain', defines: SNOWY(this.q), uniforms: { uEyeXZ: this.uEye, uLodR: this.uLodR = { value: 48 * this.q.lod } }, vpars: 'attribute vec4 iT;uniform vec2 uEyeXZ;uniform float uLodR;' + HGT, v: [['#include <begin_vertex>', LM + 'vec3 transformed=vec3(W.x,hh,W.y);']],
+      fpars: SURFACE + TRACKS + 'float snK=0.,snT=0.,snS=1.;', f: [['#include <map_fragment>', `
  vec2 xz=vWPos.xz;bool nz=inNear(xz);float rd=1.;vec4 mk;vec2 n2;if(nz){mk=texture(tMask,xz/6144.+.5);rd=mk.b;if(rd*32.<4.9)discard;n2=texture(tNrm,xz/6144.+.5).xy*2.-1.;}else{mk=texture(tFMask,xz/24576.+.5);n2=texture(tFNrm,xz/24576.+.5).xy*2.-1.;}
  vec3 N=normalize(vec3(n2.x,sqrt(max(.03,1.-dot(n2,n2))),n2.y));float dist=length(vWPos-uCam);
- Surf sf=terrainSurf(vWPos,N,dist,mk.r,mk.g,rd*32.,nz);diffuseColor.rgb=sf.alb;amb_ao=sf.ao;`],
+ Surf sf=terrainSurf(vWPos,N,dist,mk.r,mk.g,rd*32.,nz);snK=sf.sn;snT=.10;if(snK>.1&&dist<50.){vec4 tk=tracks(xz,.10);snS=tk.w;sf.n=normalize(sf.n+vec3(-tk.x,0.,-tk.y)*snK);sf.alb*=1.-.15*tk.z*snK;sf.ao*=1.-.38*tk.z*snK;}diffuseColor.rgb=sf.alb;amb_ao=sf.ao;`],
         ['#include <roughnessmap_fragment>', 'float roughnessFactor=sf.rough;'], ['#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(sf.n,0.)).xyz);']] });
     const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.receiveShadow = true; this.scene.add(mesh); this.tm = mesh;
     // min/max heights for culling
@@ -94,8 +96,8 @@ export class World {
   roadMesh() {
     const c = this.c, n = c.n, T = [-6.15, -5.35, -4.75, -4.1, -2, 0, 2, 4.1, 4.75, 5.35, 6.15], W = T.length, P = 160;
     const m = new THREE.MeshStandardMaterial({ roughness: 1 }); this.roadMat = m;
-    patch(m, { key: 'road', defines: [...this.q.ssr ? ['USE_SSR 1'] : [], ...LITE.on ? ['VERGE vgA'] : []], // on phones the verge is shaded like the ground it meets
-      vpars: 'attribute vec4 aR;varying vec4 vR;', v: [['#include <begin_vertex>', 'vec3 transformed=position;vR=aR;']], fpars: SURFACE + SSR(this.q.ssr || 4) + 'varying vec4 vR;vec3 roadGlow=vec3(0.);float vgA=1.;', f: [['#include <map_fragment>', `
+    patch(m, { key: 'road', defines: [...SNOWY(this.q), ...this.q.ssr ? ['USE_SSR 1'] : [], ...LITE.on ? ['VERGE vgA'] : []], // on phones the verge is shaded like the ground it meets
+      vpars: 'attribute vec4 aR;varying vec4 vR;', v: [['#include <begin_vertex>', 'vec3 transformed=position;vR=aR;']], fpars: SURFACE + TRACKS + 'float snK=0.,snT=0.,snS=1.;' + SSR(this.q.ssr || 4) + 'varying vec4 vR;vec3 roadGlow=vec3(0.);float vgA=1.;', f: [['#include <map_fragment>', `
  vec2 xz=vWPos.xz;float t=vR.x,s=vR.y,at=abs(t);vec3 N=normalize((vec4(normalize(vNormal),0.)*viewMatrix).xyz);float dist=length(vWPos-uCam);vec4 mk=texture(tMask,xz/6144.+.5);
  float nearF=1.-smoothstep(26.,110.,dist);
  vec4 a=texture(tNoise,xz/7.3),b=texture(tNoise,xz/61.+.4),d=texture(tNoise,xz/2.1);float l2=texture(tNoise,vec2(s/1100.,.71)).r;
@@ -124,8 +126,15 @@ export class World {
  float film=wet*(.55+.45*smoothstep(.30,.62,lo));al*=mix(1.,mix(.50,.86,max(max(cW,el),cY)),film);ro=mix(ro,mix(.44,.25,smoothstep(.35,.62,lo)),film);al*=mix(1.,.80,rim*wet);ro=mix(ro,.17,rim*.8*wet);al=mix(al,al*.62+vec3(.010,.009,.007),pud);ro=mix(ro,.02,pud);wetK=1.+wet*(.5+.9*rim+1.7*pud);
  vec3 an=normalize(N+vec3(tn.x,0.,-tn.y)*.42*nearF*(1.-pud)*(1.-.5*tr)*(1.-.62*film)*(1.-.6*rim*wet));
  {vec2 rp=(texture(tNoise,xz/1.7+uTime*vec2(.05,.03)).rg-texture(tNoise,xz/2.3-uTime*vec2(.03,.045)).ga)*.011*uWind;rp+=(texture(tNoise,xz/13.).rg-.5)*.010;if(uRain>.01&&dist<26.)rp+=drops(xz,uTime)*.085*uRain*(1.-smoothstep(12.,26.,dist));an=normalize(mix(an,normalize(N+vec3(rp.x,0.,rp.y)),max(pud,rim*.6*wet)));}
- float sn=smoothstep(uSnow-60.,uSnow+130.,vWPos.y+(b.g-.5)*120.)*smoothstep(.42,.78,a.r*.45+b.b*.25+smoothstep(1.9,4.3,at)*.62-tr*.38);
- vgA=clamp(asph,0.,1.);diffuseColor.rgb=mix(grav,al,asph);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.83,.87),sn);sf.n=normalize(mix(gn,an,asph));sf.rough=mix(mix(gr,ro,asph),.6,sn);amb_ao=mix(sf.ao,mix(.72,1.,mk.g)*(1.-.4*ck),asph)*vehAO(xz);`],
+ float sn=smoothstep(uSnow-60.,uSnow+130.,vWPos.y+(b.g-.5)*120.),snR=.6,packed=0.;vec4 tk=vec4(0.,0.,0.,1.);vec3 snC=vec3(.8,.83,.87),snV=vec3(0.);
+ if(sn>.004){ // traffic keeps two strips open in each lane; between them and along the edges the snow stays, pressed and gritty where it is thin
+  float tw=t+(textureLod(tNoise,vec2(s/83.,.37),0.).r-.5)*.9,aw=abs(tw),u=(abs(aw-1.95)-.78)/.30,rut=exp(-u*u);if(dist<50.)tk=tracks(xz,.045);
+  float dp=.60+(a.r-.5)*.40+(b.b-.5)*.34+(d.g-.5)*.16+smoothstep(2.9,4.15,at)*.55+smoothstep(.55,.0,aw)*.10-rut*.50-tk.z*.14+(sn-1.)*1.15,c=smoothstep(.16,.34,dp);packed=clamp(rut*.85+tk.z*.6,0.,1.);
+  snC=mix(vec3(.84,.87,.91),vec3(.60,.64,.70),packed*.75)*(.93+.14*d.r);snC=mix(snC,vec3(.42,.40,.37),(1.-smoothstep(.34,.60,dp))*.55);
+  vec2 X=dFdx(xz),Y=dFdy(xz);float tx=dFdx(t),ty=dFdy(t),det=X.x*Y.y-X.y*Y.x;vec2 gT=abs(det)>1e-12?vec2(tx*Y.y-ty*X.y,ty*X.x-tx*Y.x)/det:vec2(0.);float dH=.10*rut*u/.30*sign(aw-1.95)*sign(tw);
+  vec3 g5=tN(5.,xz/1.9,dx/1.9,dy/1.9);snV=vec3(-dH*gT.x-tk.x+g5.x*.40,0.,-dH*gT.y-tk.y-g5.y*.40)*nearF;snR=mix(.68,.40,packed);sn=c;snK=c*(1.-.45*packed);snS=tk.w;snT=.12;
+ }
+ vgA=clamp(asph,0.,1.);diffuseColor.rgb=mix(grav,al,asph);diffuseColor.rgb=mix(diffuseColor.rgb,snC,sn);sf.n=normalize(mix(mix(gn,an,asph),N+snV,sn));sf.rough=mix(mix(gr,ro,asph),snR,sn);wetK=mix(wetK,1.,sn);amb_ao=mix(mix(sf.ao,mix(.72,1.,mk.g)*(1.-.4*ck),asph),mix(.8,1.,mk.g)*(1.-.22*packed-.30*tk.z),sn)*vehAO(xz);`],
       ['#include <emissivemap_fragment>', 'totalEmissiveRadiance+=roadGlow;'], ['#include <roughnessmap_fragment>', 'float roughnessFactor=sf.rough;'], ['#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(sf.n,0.)).xyz);']] });
     const col = new THREE.Group(); col.name = 'road'; const v = new V3(), T3 = new V3(), S3 = new V3();
     const bend = new Float32Array(n); for (let i = 0; i < n; i++) if (Math.abs(c.k[i]) > .0115) for (let j = -14; j <= 14; j++) bend[(i + j + n) % n] = 1;
@@ -177,13 +186,13 @@ void main(){vec3 p=vWPos;vec3 V=normalize(uCam-p);float dist=length(uCam-p);floa
   props() {
     const P = this.P = {}; for (const o of this.A.props) P[o.name] = o.geometry;
     this.pm1 = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .84 }), { key: 'prop', vpars: 'varying float vLY;', v: [['#include <begin_vertex>', 'vec3 transformed=position;vLY=position.y;']], fpars: 'varying float vLY;', f: [['#include <map_fragment>', `
- {vec3 q=vWPos;vec3 gn=normalize(cross(dFdx(vWPos),dFdy(vWPos)));vec2 u=abs(gn.y)>.6?q.xz:abs(gn.x)>abs(gn.z)?q.zy:q.xy;float n=texture(tNoise,u/3.7).r*.6+texture(tNoise,u/.9).g*.4;float st=texture(tNoise,vec2(u.x/1.3,u.y/14.)).b;diffuseColor.rgb*=.80+.34*n;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.62,.50,.38),smoothstep(.55,.95,st)*.35+smoothstep(1.3,.0,vLY+n*.7)*.45*step(-3.,vLY));${FOREST ? 'float mo=smoothstep(.45,.9,gn.y)*smoothstep(.35,.7,n)*(1.-smoothstep(2.5,3.2,vLY)*.7)+smoothstep(.9,.0,vLY+n)*smoothstep(.5,.8,n)*.5;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.062,.082,.022)*(.6+.7*n),clamp(mo,0.,1.)*.72);' : ''}}`]] });
+ {vec3 q=vWPos;vec3 gn=normalize(cross(dFdx(vWPos),dFdy(vWPos)));vec2 u=abs(gn.y)>.6?q.xz:abs(gn.x)>abs(gn.z)?q.zy:q.xy;float n=texture(tNoise,u/3.7).r*.6+texture(tNoise,u/.9).g*.4;float st=texture(tNoise,vec2(u.x/1.3,u.y/14.)).b;diffuseColor.rgb*=.80+.34*n;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.62,.50,.38),smoothstep(.55,.95,st)*.35+smoothstep(1.3,.0,vLY+n*.7)*.45*step(-3.,vLY));${FOREST ? 'float mo=smoothstep(.45,.9,gn.y)*smoothstep(.35,.7,n)*(1.-smoothstep(2.5,3.2,vLY)*.7)+smoothstep(.9,.0,vLY+n)*smoothstep(.5,.8,n)*.5;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.062,.082,.022)*(.6+.7*n),clamp(mo,0.,1.)*.72);' : ''}if(uSnow<200.){float cap=smoothstep(-40.,60.,vWPos.y-uSnow+20.)*smoothstep(.38,.72,gn.y+(n-.5)*.35);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.84,.87,.91)*(.94+.1*n),cap);}}`]] });
     if (FOREST) for (const o of this.A.timber) P[o.name] = o.geometry;
-    this.pmGompa = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .84 }), { key: 'gompa', defines: ['TALL 18.'], f: [['#include <map_fragment>', `{vec3 gn=normalize(cross(dFdx(vWPos),dFdy(vWPos)));vec2 u=abs(gn.y)>.6?vWPos.xz:abs(gn.x)>abs(gn.z)?vWPos.zy:vWPos.xy;float st=texture(tNoise,vec2(u.x/2.3,u.y/31.)).b;diffuseColor.rgb*=.84+.28*texture(tNoise,u/6.).r;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.66,.54,.42),smoothstep(.5,.95,st)*.4);}`]] });
+    this.pmGompa = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .84 }), { key: 'gompa', defines: ['TALL 18.'], f: [['#include <map_fragment>', `{vec3 gn=normalize(cross(dFdx(vWPos),dFdy(vWPos)));vec2 u=abs(gn.y)>.6?vWPos.xz:abs(gn.x)>abs(gn.z)?vWPos.zy:vWPos.xy;float st=texture(tNoise,vec2(u.x/2.3,u.y/31.)).b;diffuseColor.rgb*=.84+.28*texture(tNoise,u/6.).r;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.66,.54,.42),smoothstep(.5,.95,st)*.4);if(uSnow<200.){float cap=smoothstep(-40.,60.,vWPos.y-uSnow+20.)*smoothstep(.38,.72,gn.y+(st-.5)*.35);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.84,.87,.91)*(.94+.1*st),cap);}}`]] });
     this.leafU = { tL: { value: this.A.leaf } };
     this.leaf = patch(new THREE.MeshStandardMaterial({ map: this.A.leaf, vertexColors: true, roughness: .72, alphaTest: .42, side: THREE.DoubleSide, alphaToCoverage: true }), { key: 'leaf', defines: ['LEAF 1'], v: [['#include <project_vertex>', `
  {vec3 o=vec3(instanceMatrix[3]);float k=position.y;float t=uTimeV*1.6+o.x*.13+o.z*.17;transformed.xz+=vec2(sin(t+k*.35),cos(t*.83+k*.3))*.0105*k*uWindV+vec2(sin(t*4.7+position.x*7.),cos(t*5.3+position.z*6.))*.022*uWindV;}
- #include <project_vertex>`]], vpars: 'uniform float uTimeV,uWindV;', uniforms: { uTimeV: G.uTime, uWindV: G.uWind }, f: [['#include <normal_fragment_begin>', 'float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;'], ['#include <color_fragment>', '#include <color_fragment>\n float lv=texture(tNoise,vWPos.xz/70.).r;diffuseColor.rgb*=mix(vec3(.66,.72,.55),vec3(.86,.72,.60),smoothstep(.15,.6,lv))*(.86+.2*lv);diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.33))),diffuseColor.rgb,.86);amb_ao=clamp(vColor.r*1.1,.25,1.);']] });
+ #include <project_vertex>`]], vpars: 'uniform float uTimeV,uWindV;', uniforms: { uTimeV: G.uTime, uWindV: G.uWind }, f: [['#include <normal_fragment_begin>', 'float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;'], ['#include <color_fragment>', '#include <color_fragment>\n float lv=texture(tNoise,vWPos.xz/70.).r;diffuseColor.rgb*=mix(vec3(.66,.72,.55),vec3(.86,.72,.60),smoothstep(.15,.6,lv))*(.86+.2*lv);diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.33))),diffuseColor.rgb,.86);amb_ao=clamp(vColor.r*1.1,.25,1.);if(uSnow<200.){vec3 wn=normalize((vec4(normalize(vNormal),0.)*viewMatrix).xyz);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.84,.90),smoothstep(.05,.75,wn.y+(texture(tNoise,vWPos.xz*.9+vWPos.y*.7).r-.5)*1.1)*.62);}']] });
     this.rockMat = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .86 }), { key: 'rock', fpars: SURFACE, f: [['#include <map_fragment>', `
  vec3 N=normalize((vec4(normalize(vNormal),0.)*viewMatrix).xyz);vec3 an=abs(N);const float S=1./2.6;vec3 px=dFdx(vWPos),py=dFdy(vWPos);vec3 g0=geology(vWPos);
  vec3 w=pow(an,vec3(6.));w/=w.x+w.y+w.z;float l=0.;vec3 dn=vec3(0.);
@@ -323,15 +332,15 @@ void main(){vec3 p=vWPos;vec3 V=normalize(uCam-p);float dist=length(uCam-p);floa
   plants(N, shrub) {
     if (!N) return null; const quads = shrub ? 3 : 2, g = new THREE.InstancedBufferGeometry(), p = [], u = [], ix = [], MAX = 6000; for (let k = 0; k < quads; k++) { const a = k * Math.PI / quads + .3, x = Math.cos(a) * .5, z = Math.sin(a) * .5, b = k * 4; p.push(-x, 0, -z, x, 0, z, x, 1, z, -x, 1, -z); u.push(0, 1, 1, 1, 1, 0, 0, 0); ix.push(b, b + 1, b + 2, b, b + 2, b + 3); }
     g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(p.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix); const at = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 2), 2, false, 32).setUsage(THREE.DynamicDrawUsage); g.setAttribute('iC', at); g.instanceCount = 0;
-    const uni = { uEyeXZ: this.uEye, uTimeV: G.uTime, uWindV: G.uWind, uSnowV: G.uSnow, tPl: { value: this.pt }, uReach: this.uReach, uKp: this.kp, uCarV: G.uCarM };
-    const vpars = `attribute vec2 iC;uniform vec2 uEyeXZ;uniform float uTimeV,uWindV,uSnowV,uReach,uKp;uniform mat4 uCarV;uniform highp sampler2D tPl;varying float vH,vC,vSn,vSp;`, body = `
+    const uni = { uShr: { value: shrub ? 1 : 0 }, uEyeXZ: this.uEye, uTimeV: G.uTime, uWindV: G.uWind, uSnowV: G.uSnow, tPl: { value: this.pt }, uReach: this.uReach, uKp: this.kp, uCarV: G.uCarM };
+    const vpars = `attribute vec2 iC;uniform vec2 uEyeXZ;uniform float uTimeV,uWindV,uSnowV,uReach,uKp,uShr;uniform mat4 uCarV;uniform highp sampler2D tPl;varying float vH,vC,vSn,vSp;`, body = `
  int pi=gl_InstanceID%32,sl=int(iC.x+.5);ivec2 at=ivec2((sl%32)*64+pi*2,sl/32);vec4 pa=texelFetch(tPl,at,0);vH=0.;vC=0.;vSn=0.;vSp=0.;if(pa.w<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}
  vec4 pb=texelFetch(tPl,at+ivec2(1,0),0);vec2 o=pa.xz;float D=length(o-uEyeXZ)*uReach,sp=pb.y,hy=pa.y;if(D>=pb.w){gl_Position=vec4(2.,2.,2.,1.);return;}
  float sz=pa.w*max(1.,D/(uKp*pa.w))*(1.-smoothstep(pb.w*.70,pb.w,D))*iC.y;mat2 rt=mat2(cos(pb.x),sin(pb.x),-sin(pb.x),cos(pb.x));vec3 q=position;q.xz=rt*q.xz;
- float wv=sin(uTimeV*2.1+o.x*.35+o.y*.22)+.5*sin(uTimeV*4.7+o.x*.9);vec3 transformed=vec3(o.x,hy,o.y)+q*sz;transformed.xz+=vec2(.10,.06)*${shrub ? '.45*' : ''}wv*uWindV*position.y*position.y*sz;if(D<40.*uReach){vec3 cq=(uCarV*vec4(o.x,hy,o.y,1.)).xyz;float k=(1.-smoothstep(0.,.35+.25*sz,length(max(abs(cq.xz)-vec2(.88,2.15),0.))))*step(abs(cq.y),1.6);transformed.y=mix(transformed.y,hy+.10*position.y*sz,k*.94);}vH=position.y;vC=pb.z;vSn=smoothstep(-20.,50.,hy-uSnowV+20.);vSp=sp;`, cell = '#include <uv_vertex>\n';
+ float wv=sin(uTimeV*2.1+o.x*.35+o.y*.22)+.5*sin(uTimeV*4.7+o.x*.9);vec3 transformed=vec3(o.x,hy,o.y)+q*sz;transformed.xz+=vec2(.10,.06)*mix(1.,.45,uShr)*wv*uWindV*position.y*position.y*sz;if(D<40.*uReach){vec3 cq=(uCarV*vec4(o.x,hy,o.y,1.)).xyz;float k=(1.-smoothstep(0.,.35+.25*sz,length(max(abs(cq.xz)-vec2(.88,2.15),0.))))*step(abs(cq.y),1.6);transformed.y=mix(transformed.y,hy+.10*position.y*sz,k*.94);}vH=position.y;vC=pb.z;vSn=smoothstep(-20.,50.,hy-uSnowV+20.);vSp=sp;`, cell = '#include <uv_vertex>\n';
     const uvs = ['#include <begin_vertex>', body + 'vMapUv=vec2((mod(sp,4.)+uv.x*.985+.0075)*.25,(floor(sp/4.)+uv.y*.985+.007)*.5);'];
-    const m = patch(new THREE.MeshStandardMaterial({ map: this.A.grass, roughness: .85, alphaTest: .34, side: THREE.DoubleSide, alphaToCoverage: true }), { key: 'plant' + shrub, defines: FOREST ? ['LEAF 1', 'SOFT 1'] : ['LEAF 1'], uniforms: uni, vpars, v: [uvs], fpars: 'varying float vH,vC,vSn,vSp;', f: [['#include <map_fragment>', 'vec4 sampledDiffuseColor=texture2D(map,vMapUv,-.8);{vec2 tx=fwidth(vMapUv)*vec2(2048.,1024.);sampledDiffuseColor.a*=1.+.26*max(0.,log2(max(tx.x,tx.y))-1.);}diffuseColor*=sampledDiffuseColor;'], ['#include <normal_fragment_begin>', 'float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;'],
-      ['#include <color_fragment>', `diffuseColor.rgb*=${FOREST ? 'mix(vec3(.66,.78,.62),vec3(.84,.84,.62),vC)' : 'mix(vec3(.80,.86,.66),vec3(1.08,.92,.74),vSp<.5||vSp>1.5?vC:vC*.6)'}*${shrub ? '1.05' : '1.0'};amb_ao=.50+.50*smoothstep(0.,.55,vH);diffuseColor.rgb*=mix(.62,1.,smoothstep(0.,.35,vH));diffuseColor.rgb*=1.-.16*uAir.w;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.89,.93),vSn*smoothstep(.15,.9,vH)*.85);`]] });
+    const m = patch(new THREE.MeshStandardMaterial({ map: this.A.grass, roughness: .85, alphaTest: .34, side: THREE.DoubleSide, alphaToCoverage: true }), { key: 'plant', defines: FOREST ? ['LEAF 1', 'SOFT 1'] : ['LEAF 1'], uniforms: uni, vpars, v: [uvs], fpars: 'varying float vH,vC,vSn,vSp;uniform float uShr;', f: [['#include <map_fragment>', 'vec4 sampledDiffuseColor=texture2D(map,vMapUv,-.8);{vec2 tx=fwidth(vMapUv)*vec2(2048.,1024.);sampledDiffuseColor.a*=1.+.26*max(0.,log2(max(tx.x,tx.y))-1.);}diffuseColor*=sampledDiffuseColor;'], ['#include <normal_fragment_begin>', 'float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;'],
+      ['#include <color_fragment>', `diffuseColor.rgb*=${FOREST ? 'mix(vec3(.66,.78,.62),vec3(.84,.84,.62),vC)' : 'mix(vec3(.80,.86,.66),vec3(1.08,.92,.74),vSp<.5||vSp>1.5?vC:vC*.6)'}*(1.+.05*uShr);amb_ao=.50+.50*smoothstep(0.,.55,vH);diffuseColor.rgb*=mix(.62,1.,smoothstep(0.,.35,vH));diffuseColor.rgb*=1.-.16*uAir.w;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.89,.93),vSn*smoothstep(.15,.9,vH)*.85);`]] });
     const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.receiveShadow = true; const M = { g, at, n: 0, all: 0, max: MAX, rest: [], cast: shrub ? 95 : 0 }; me.userData = M;
     if (shrub && (this.q.shr ?? this.q.ao)) { const dm = new THREE.MeshDepthMaterial({ map: this.A.grass, alphaTest: .4, side: THREE.DoubleSide }); dm.onBeforeCompile = s => { Object.assign(s.uniforms, uni); s.vertexShader = s.vertexShader.replace('void main() {', vpars + '\nvoid main() {').replace(...uvs); }; dm.customProgramCacheKey = () => 'plantdepth'; me.customDepthMaterial = dm; me.castShadow = true; me.onBeforeShadow = () => { g.instanceCount = M.all * 32; }; me.onAfterShadow = () => { g.instanceCount = M.n * 32; }; }
     const dn = N / (shrub ? 132 : 84) ** 2, set = (S, R, k, L) => this.flora.push({ M, S, R, L, shrub, id: this.flora.length, per: Math.max(3, Math.round(Math.sqrt(dn * k * S * S))) }); if (shrub) { set(24, 250, .92, 0); set(96, 760, .10, 1); } else { set(12, 150, .94, 0); set(48, 520, .07, 1); } this.scene.add(me); return me;

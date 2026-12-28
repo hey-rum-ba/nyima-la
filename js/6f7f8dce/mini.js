@@ -1,10 +1,10 @@
 // Drawing for weak graphics. The world keeps its shapes, colours, light and haze, but the work is moved to where it is cheap: the look of the
 // ground and the light on it are painted once into two maps when the hour changes, haze and cloud shade are worked out at the corners of the
 // shapes instead of at every dot, and each kind of thing gets a short piece of drawing code of its own in place of the general one.
-import * as THREE from '../vendor/three.min.js?276d0543';
-import { G, LITE, COMMON, SURFACE, DISSOLVE, fs, pass } from './common.js?c841d776';
-import { HGT } from './sky.js?c841d776';
-import { MAP } from './maps.js?c841d776';
+import * as THREE from '../../vendor/three-276d0543.js';
+import { G, LITE, COMMON, SURFACE, DISSOLVE, fs, pass } from './common.js';
+import { HGT } from './sky.js';
+import { MAP } from './maps.js';
 const FOREST = !!MAP.forest, U = v => ({ value: v });
 Object.assign(G, { tLitS: U(null), tLitA: U(null), tFarS: U(null), tFarA: U(null), uLit: U(new THREE.Vector4(1, 1, 1, 1)) });
 
@@ -91,11 +91,12 @@ void land(highp vec3 p,vec3 N,float dist,bool road,out vec3 S,out vec3 A){highp 
 `;
 // what a short piece of code for each kind has to fill in: colour c, sky share ao, normal N
 const BODY = {
-  prop: ['varying float vLY;', `c.rgb*=vColor.rgb;float n=texture(tNoise,vWPos.xz*.27+vWPos.y*vec2(.19,.27)).r;c.rgb*=.82+.32*n;c.rgb=mix(c.rgb,c.rgb*vec3(.62,.50,.38),smoothstep(1.3,.0,vLY+n*.7)*.45*step(-3.,vLY));${FOREST ? 'c.rgb=mix(c.rgb,vec3(.062,.082,.022)*(.6+.7*n),smoothstep(.45,.9,N.y)*smoothstep(.35,.7,n)*(1.-smoothstep(2.5,3.2,vLY)*.7)*.72);' : ''}`],
+  prop: ['varying float vLY;', `c.rgb*=vColor.rgb;float n=texture(tNoise,vWPos.xz*.27+vWPos.y*vec2(.19,.27)).r;c.rgb*=.82+.32*n;c.rgb=mix(c.rgb,c.rgb*vec3(.62,.50,.38),smoothstep(1.3,.0,vLY+n*.7)*.45*step(-3.,vLY));${FOREST ? 'c.rgb=mix(c.rgb,vec3(.062,.082,.022)*(.6+.7*n),smoothstep(.45,.9,N.y)*smoothstep(.35,.7,n)*(1.-smoothstep(2.5,3.2,vLY)*.7)*.72);' : ''}if(uSnow<200.)c.rgb=mix(c.rgb,vec3(.84,.87,.91),smoothstep(-40.,60.,vWPos.y-uSnow+20.)*smoothstep(.38,.72,N.y+(n-.5)*.35));`],
+  bank: ['varying vec4 vB;', `vec4 n1=texture(tNoise,vWPos.xz/2.6),n2=texture(tNoise,vWPos.xz/.71);if(vB.y>5.5&&vB.x+(n1.r-.5)*.20+(n2.g-.5)*.10<.085)discard;float face=(1.-smoothstep(4.7,5.5,vB.y+(n1.r-.5)*.6))*smoothstep(.02,.12,vB.x),grit=smoothstep(.50,.86,n1.g*.5+n2.r*.5+face*.16)*face;c.rgb=mix(vec3(.85,.88,.92),vec3(.47,.43,.38),grit*.62)*mix(1.,.80+.34*n2.g,face);ao=mix(.72,1.,smoothstep(0.,.30,vB.x));`],
   rock: ['', `{highp vec2 u=vWPos.xz/6144.+.5;vec3 g=texture(tLitA,u,1.).rgb;g=g*g*uLit.x;g=max(g/(vMU*.6207)-.02,vec3(.02));vec3 an=abs(N);highp vec2 w=an.y>.62?vWPos.xz:an.x>an.z?vWPos.zy*vec2(1.,-1.):vWPos.xy*vec2(1.,-1.);float l=dot(texture(tAlb,vec3(w/2.6,0.)).rgb,vec3(1.272)),n=texture(tNoise,vWPos.xz/2.3+vWPos.y*.17).g;
  ${FOREST ? 'c.rgb=mix(vec3(.19,.185,.175)*l,mix(vec3(.052,.076,.018),vec3(.110,.125,.032),n)*(.45+.55*l),smoothstep(.10,.75,N.y+(n-.5)*1.5)*.86);' : 'c.rgb=mix(mix(g,vec3(.31,.262,.22),.45)*l,vec3(.40,.32,.235),smoothstep(.55,.95,N.y+(n-.5)*.4)*.42);'}
  float sn=smoothstep(-30.,40.,vWPos.y-uSnow+20.)*smoothstep(.3,.8,N.y);c.rgb*=mix(1.,.61,uAir.w*(1.-sn));c.rgb=mix(c.rgb,vec3(.86,.89,.93),sn);ao=vColor.r;c.rgb*=.42+.58*ao;}`],
-  leaf: ['', `c*=texture2D(map,vMapUv);if(c.a<alphaTest)discard;c.rgb*=vColor.rgb*vec3(.72,.68,.545);ao=clamp(vColor.r*1.1,.25,1.);`],
+  leaf: ['', `c*=texture2D(map,vMapUv);if(c.a<alphaTest)discard;c.rgb*=vColor.rgb*vec3(.72,.68,.545);ao=clamp(vColor.r*1.1,.25,1.);if(uSnow<200.)c.rgb=mix(c.rgb,vec3(.80,.84,.90),smoothstep(.05,.75,N.y+(texture(tNoise,vWPos.xz*.9+vWPos.y*.7).r-.5)*1.1)*.62);`],
   plant: ['varying float vH,vC,vSn,vSp;', `c*=texture2D(map,vMapUv,-.8);{highp vec2 tx=fwidth(vMapUv)*vec2(2048.,1024.);c.a*=1.+.26*max(0.,log2(max(tx.x,tx.y))-1.);}if(c.a<alphaTest)discard;c.rgb*=${FOREST ? 'mix(vec3(.66,.78,.62),vec3(.84,.84,.62),vC)' : 'mix(vec3(.80,.86,.66),vec3(1.08,.92,.74),vSp<.5||vSp>1.5?vC:vC*.6)'};ao=.50+.50*smoothstep(0.,.55,vH);c.rgb*=mix(.62,1.,smoothstep(0.,.35,vH))*(1.-.16*uAir.w);c.rgb=mix(c.rgb,vec3(.86,.89,.93),vSn*smoothstep(.15,.9,vH)*.85);`],
   tree: ['varying float vH,vF;', `{highp vec2 u=vMapUv;highp vec2 dx=dFdx(u),dy=dFdy(u);vec4 t;if(u.x>1.5)t=textureGrad(map,vec2(.752,.504)+fract(u-2.)*vec2(.246,.492),dx*vec2(.246,.492),dy*vec2(.246,.492));else{t=textureGrad(map,u,dx*.55,dy*.55);t.a*=1.+.30*max(0.,.5*log2(max(dot(dx,dx),dot(dy,dy))*1.5e6));}
  if(vF<.999){float pn=clamp((texture(tNoise,u*vec2(2.3,1.15)).r-.22)*1.75,0.,1.);t.a*=smoothstep(pn-.10,pn+.10,vF*1.22-.11);}if(t.a<alphaTest)discard;if(u.x<1.5)t.rgb*=u.y<.5?vec3(1.55,1.80,1.30):u.x>.5?vec3(.72,.92,.62):vec3(1.);
@@ -106,8 +107,7 @@ const BODY = {
  if(uSnow<200.)c.rgb=mix(c.rgb,vec3(.80,.84,.90),smoothstep(-40.,60.,vWPos.y-uSnow+20.)*.42);c.rgb*=1.-.22*uAir.w;}`],
   flag: ['varying vec3 vC;', 'c.rgb=vC*.82+.02;'],
 };
-BODY.plant0 = BODY.plant1 = BODY.plant;
-const LEAFY = new Set(['leaf', 'plant0', 'plant1', 'tree', 'imp', 'flag']);
+const LEAFY = new Set(['leaf', 'plant', 'tree', 'imp', 'flag']);
 const LIGHT = leaf => `float sh=vMC>.003?shade1()*vMC:0.;vec3 L=uSunCol*sh;vec3 o=(c.rgb+.04)*.3183*L*max(dot(N,uSunDir),0.)+(c.rgb*1.95+.04)*.3183*vMA*ao;${leaf ? 'o+=L*c.rgb*vec3(1.05,1.,.55)*((clamp(.4-dot(N,uSunDir)*.6,0.,1.))*.30+vMF*.55)*.3183;' : ''}
  if(lampsOn()>1e-4)o+=c.rgb*.3183*lampLight(N);gl_FragColor=vec4(o*vMT+vMS,1.);`;
 
@@ -128,8 +128,8 @@ void main(){highp vec2 xz=vWPos.xz;float t=vR.x,at=abs(t);highp float s=vR.y,dis
   float dust=smoothstep(.62,1.02,b.r*.42+a.b*.18+smoothstep(2.9,4.1,at)*.46-tr*.10)*(1.-vR.z*.6)*(1.-.75*uAir.w);${FOREST ? 'al=mix(al,vec3(.115,.074,.044)*(.7+.3*v),dust*.80);al=mix(al,vec3(.070,.088,.024)*(.6+.4*v),smoothstep(3.25,4.1,at+(a.r-.5)*1.1)*smoothstep(.30,.62,b.b*.6+a.a*.4)*.55);' : 'al=mix(al,vec3(.33,.265,.195)*(.9+.12*v),dust*.5);'}
   float ro=.72,wet=uAir.w,film=0.,pud=0.;
   if(wet>.02){float lo=b.r*.46+a.g*.30+.035+tr*.085+smoothstep(2.6,3.9,at)*.11-smoothstep(.9,.0,at)*.05,lvl=mix(.95,.625-.05*uRainM,wet);pud=smoothstep(lvl-.012,lvl+.055,lo);film=wet*(.55+.45*smoothstep(.30,.62,lo));al*=mix(1.,mix(.50,.86,max(max(cW,el),cY)),film);ro=mix(ro,mix(.44,.25,smoothstep(.35,.62,lo)),film);al=mix(al,al*.62+vec3(.010,.009,.007),pud);ro=mix(ro,.04,pud);}
-  float sn=smoothstep(uSnow-60.,uSnow+130.,vWPos.y+(b.g-.5)*120.)*smoothstep(.42,.78,a.r*.45+b.b*.25+smoothstep(1.9,4.3,at)*.62-tr*.38);al=mix(al,vec3(.80,.83,.87),sn);ro=mix(ro,.6,sn);
-  float ao=vehAO(xz)*un*(1.-.4*ck);vec3 E=uSunCol*sh*max(dot(N,uSunDir),0.)+vMA*ao+lit,q=(al*E+.02*vMA*ao)*.3183;
+  float sn=smoothstep(uSnow-60.,uSnow+130.,vWPos.y+(b.g-.5)*120.),sk=0.;if(sn>.004){float tw=t+(a.b-.5)*.35,aw=abs(tw),u=(abs(aw-1.95)-.78)/.30,rut=exp(-u*u),dp=.60+(a.r-.5)*.40+(b.b-.5)*.34+smoothstep(2.9,4.15,at)*.55+smoothstep(.55,.0,aw)*.10-rut*.50+(sn-1.)*1.15;sn=smoothstep(.16,.34,dp);vec3 sc=mix(vec3(.80,.86,.94),vec3(.60,.64,.70),rut*.64)*(.93+.14*a.a);sc=mix(sc,vec3(.42,.40,.37),(1.-smoothstep(.34,.60,dp))*.55);al=mix(al,sc,sn);ro=mix(ro,.62,sn);film*=1.-sn;pud*=1.-sn;sk=sn*(1.-.4*rut);}
+  float ao=vehAO(xz)*un*(1.-.4*ck*(1.-sk));vec3 E=uSunCol*sh*(max(dot(N,uSunDir),0.)+sk*max(0.,.22-dot(N,uSunDir)*.3))+vMA*ao+lit,q=(al*E+.02*vMA*ao)*.3183;
   if(film>.01){vec3 V=normalize(uCam-vWPos),M=N;if(pud>0.){vec2 rp=(texture(tNoise,xz/1.7+uTime*vec2(.05,.03)).rg-.5)*.011*uWind;M=normalize(N+vec3(rp.x,0.,rp.y)*pud);}float nv=max(dot(M,V),.02),F=(.02+.98*pow(1.-nv,5.))*mix(.55,.90,pud)*(1.+wet*(.2+.4*pud));highp vec3 R=reflect(-V,M);R.y=max(R.y,.02);float cr=1.;if(dist<60.){highp vec3 co=(uCarM*vec4(vWPos,1.)).xyz,cd=mat3(uCarM)*R,iv=1./(cd+sign(cd)*1e-4+1e-5),h0=(vec3(-.84,.06,-2.05)-co)*iv,h1=(vec3(.84,1.5,2.05)-co)*iv,lo=min(h0,h1),hi=max(h0,h1);highp float n0=max(max(lo.x,lo.y),max(lo.z,0.)),n1=min(hi.x,min(hi.y,hi.z));float hb=n0*max(cd.y,0.);cr=1.-.88*smoothstep(0.,mix(.3+hb*1.6,.25,pud),n1-n0)*exp(-hb*mix(.85,.12,pud));}q=mix(q,panoL(R,ro*6.5+.6)*ao*cr,min(F,.9));q+=cr*uSunCol*sh*pow(max(dot(normalize(R),uSunDir),0.),mix(700.,24.,sqrt(ro)))*mix(.10,2.,pud)*film;
    if(lampsOn()>1e-4)for(int i=0;i<2;i++){highp vec3 D=uBeam[i].xyz-vWPos;highp float d2=dot(D,D)+.01;q+=vec3(1.,.93,.80)*uBeam[i].w*film*(.05+.25*pud)*pow(max(dot(normalize(R),D*inversesqrt(d2)),0.),mix(160.,30.,ro))*smoothstep(9000.,2000.,d2);}}
   if(uHeadI>.001){float px=max(.045,dist*.0011),sm=abs(fract(s/9.-.70)-.5);vec2 sd=vec2(min(at,abs(at-3.98)),(.5-sm)*9.);float st=(1.-smoothstep(px*.7,px*1.1,abs(sd.x)))*(1.-smoothstep(px*.8,px*1.25,abs(sd.y)))*(1.-smoothstep(150.,230.,dist));q+=mix(vec3(1.,.93,.80),vec3(1.,.10,.04),step(2.,t))*st*smoothstep(.90,.985,dot(normalize(vWPos-uHeadP[0]),uHeadD))*uHeadI*1.6;}

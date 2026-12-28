@@ -1,12 +1,12 @@
 // Turns a remembered crash, or the last seconds of a drive, into a short upright video with sound: filmed again from the roadside with the game's own light, dust and flames.
-import * as THREE from '../vendor/three.min.js?276d0543';
-import { G, clamp, lerp, sstep } from './common.js?c841d776';
-import { CARS, PAINTS, carModel, pose, mend, COM } from './car.js?c841d776';
-import { Fx, Debris } from './game.js?c841d776';
-import { Audio } from './audio.js?c841d776';
-import { recall } from './replay.js?c841d776';
-import { MAP } from './maps.js?c841d776';
-import { HOME } from './stage.js?c841d776';
+import * as THREE from '../../vendor/three-276d0543.js';
+import { G, clamp, lerp, sstep } from './common.js';
+import { CARS, PAINTS, carModel, pose, mend, COM } from './car.js';
+import { Fx, Debris } from './game.js';
+import { Audio } from './audio.js';
+import { recall } from './replay.js';
+import { MAP } from './maps.js';
+import { HOME } from './stage.js';
 const V = THREE.Vector3, FPS = 30, rest = () => new Promise(q => setTimeout(q, 0)), NONE = () => { }, HOST = HOME.slice(8, -1);
 // ---------- what the video shows: a list of pieces, each a stretch of the drive at its own speed from its own camera
 function script(s) {
@@ -29,14 +29,14 @@ export class Clip {
   }
   put() { const g = this.g; Object.assign(g, { car: this.P, cm: this.cm, fx: this.fx, debris: this.bits, man: this.seat || g.man, mode: 'clip', wreck: null, fix: null, titleMenu: false, fade: 1 }); }
   close() {
-    const g = this.g, k = this.kept; if (!k) return; this.kept = null; this.bits?.clear(); const mine = [this.cm?.g, this.fx?.m, this.bits?.im]; for (const o of mine) if (o) g.scene.remove(o); this.cm?.g.traverse(o => { if (o.userData.b) o.geometry.dispose(); if (o.material) { if (o.material.map?.isCanvasTexture) o.material.map.dispose(); o.material.dispose(); } }); this.fx?.m.geometry.dispose(); this.bits?.im.geometry.dispose(); this.bits?.im.dispose();
+    const g = this.g, k = this.kept; if (!k) return; this.kept = null; g.tread.wipe(); this.bits?.clear(); const mine = [this.cm?.g, this.fx?.m, this.bits?.im]; for (const o of mine) if (o) g.scene.remove(o); this.cm?.g.traverse(o => { if (o.userData.b) o.geometry.dispose(); if (o.material) { if (o.material.map?.isCanvasTexture) o.material.map.dispose(); o.material.dispose(); } }); this.fx?.m.geometry.dispose(); this.bits?.im.geometry.dispose(); this.bits?.im.dispose();
     const { eye, cam, big, sc, broke, cars, gm, fw, ...f } = k; Object.assign(g, f); g.wreck = fw; if (eye) g.eye = eye; g.cam.position.copy(cam[0]); g.cam.quaternion.copy(cam[1]); g.cam.aspect = cam[2]; g.cm.g.visible = true; g.debris.im.visible = true; for (const [b, v] of big) b.visible = v; g.gm.g.visible = gm; g.scorch.visible = sc[0]; g.scorch.geometry.attributes.position.array.set(sc[1]); g.scorch.geometry.attributes.position.needsUpdate = true;
     g.world.mend(); for (const [a, b] of broke) g.world.breakBar(a, b); for (const [, o, p, q, vis, v] of cars) { o.g.position.copy(p); o.g.quaternion.copy(q); o.g.visible = vis; if (v) { const t = o.v; t.p.copy(v[0]); t.yaw = v[1]; t.sp = v[2]; t.roll.value = v[3]; t.st.value.x = v[4]; t.vl.value.copy(v[5]); t.lean = v[6]; t.m.children[0].rotation.z = v[7]; if (t.m.children[2] && v[8] !== undefined) t.m.children[2].rotation.z = v[8]; } }
     g.film = null; g.resize(); g.post.first = true; g.snap = 3; g.snapCam = true; g.sunC?.set(1e9, 0, 0); g.step(1e-4, 1e-4); for (let i = 0; i < 200 && g.world.todo?.length; i++) g.world.update(g.cam, .016, !!g.sky.tp?.over);
   }
   // ---------- one run through the script
   begin() {
-    const g = this.g, s = this.s, P = this.P; this.put(); g.world.mend(); this.fx.p = []; this.bits.clear(); mend(this.cm); g.scorch.visible = false; g.tr = g.slow = g.flash = g.cc = 0; g.scr = 0; g.time = s.t[0]; this.k = -1; this.piece = null; this.spot = {}; this.top = 0; this.ei = 0; const dull = { sparks: NONE, add: NONE, boom: NONE, burst: NONE, throwWheels: NONE }; this.set(s.t[0]); g.fx = g.debris = dull; P.ev = s.old.map(o => o.e); g.events(); g.scorch.visible = false; this.put(); g.tr = g.flash = 0; this.snd = [];
+    const g = this.g, s = this.s, P = this.P; this.put(); g.world.mend(); g.tread.wipe(); this.fx.p = []; this.cm.frost.value = this.kept?.cm.frost.value ?? 0; this.bits.clear(); mend(this.cm); g.scorch.visible = false; g.tr = g.slow = g.flash = g.cc = 0; g.scr = 0; g.time = s.t[0]; this.k = -1; this.piece = null; this.spot = {}; this.top = 0; this.ei = 0; const dull = { sparks: NONE, add: NONE, boom: NONE, burst: NONE, throwWheels: NONE }; this.set(s.t[0]); g.fx = g.debris = dull; P.ev = s.old.map(o => o.e); g.events(); g.scorch.visible = false; this.put(); g.tr = g.flash = 0; this.snd = [];
   }
   set(t) {
     const g = this.g, P = this.P, seen = new Set(); this.T = t; recall(this.s, t, P, (id, p, q, yaw, sp, roll, st, vx, vy, lean, vz) => { const o = this.cars.get(id); if (!o) return; seen.add(id); o.g.visible = true; o.g.position.set(...p); o.g.quaternion.copy(q); const v = o.v; if (v) { v.p.set(...p); v.yaw = yaw; v.sp = sp; v.roll.value = roll; v.st.value.x = st; v.vl.value.set(vx, vy, vz); v.m.children[0].rotation.z = lean; if (v.m.children[2]) v.m.children[2].rotation.z = lean; } }); for (const [id, o] of this.cars) if (!seen.has(id)) o.g.visible = false; P.info = g.world.near(P.p.x, P.p.z); g.lampOn = P.lampL > 0 ? true : false; g.lamp ||= 0;
@@ -45,12 +45,12 @@ export class Clip {
   next(seen) {
     const g = this.g, P = this.P, k = ++this.k; let q = this.L.find(p => k < p.k + p.n); const cut = q !== this.piece; if (cut) { if (this.piece && !q.on) { if (q.from < this.T - .01) this.back(q.from); } this.piece = q; } const u = (k - q.k + 1) / q.n, t = lerp(q.from, q.to, u), dt = Math.max(0, t - this.T), real = 1 / FPS;
     const ev = this.s.ev; while (this.ei < ev.length && ev[this.ei].at <= t) { const o = ev[this.ei++]; if (o.at < this.T - .4) continue; P.ev.push(o.e); if (o.e.t === 'break' && o.e.b) g.world.breakBar(...o.e.b); this.noise(o.e, k); } this.set(t); g.time = t; G.uTime.value = t; g.tr *= .6; g.events(); g.drama(real, dt);
-    this.fx.wheels(dt, P); this.fx.spray(dt, P, g.traffic.on ? g.traffic.v : []); this.bits.update(dt, this.fx); this.fx.update(dt, g.cam.position); pose(this.cm, P); this.cm.g.updateMatrixWorld(); G.uCarM.value.copy(this.cm.g.matrixWorld).invert(); g.glow(P); this.shoot(q, cut, real, u); G.uCam.value.copy(g.cam.position); this.snd[k] = { ...(this.snd[k] || {}), s: { ...g.hear(P, real), engine: !P.dead, mute: false, inside: false, slow: q.speed < .5 ? q.speed : 1 } }; const V0 = P.v.length(); this.top = Math.max(this.top, V0); if (!seen) return;
-    for (let i = 0; i < (cut ? 60 : 1); i++) { g.world.update(g.cam, i ? .016 : Math.max(dt, .004), !!g.sky.tp?.over); if (!g.world.todo?.length) break; } if (cut) { g.sunC?.set(1e9, 0, 0); } g.lights(); g.traffic.shade(P, null); g.beams(real, g.traffic.on ? g.traffic.v : [], g.lamp > 0); if (this.turnV = g.turn) g.turn.value = 1.15 * Math.tanh(-P.sIn * 2.4 / 1.15); if (cut) g.post.first = true; if (k === 0) { g.snap = 4; for (let i = 0; i < 3; i++) g.draw(real); }
+    this.fx.wheels(dt, P); this.fx.spray(dt, P, g.traffic.on ? g.traffic.v : []); g.tread.update(g.r, G.uSnow.value < 200, P, g.traffic.on ? g.traffic.v : []); this.bits.update(dt, this.fx); this.fx.update(dt, g.cam.position); pose(this.cm, P); this.cm.g.updateMatrixWorld(); G.uCarM.value.copy(this.cm.g.matrixWorld).invert(); g.glow(P); this.shoot(q, cut, real, u); G.uCam.value.copy(g.cam.position); this.snd[k] = { ...(this.snd[k] || {}), s: { ...g.hear(P, real), engine: !P.dead, mute: false, inside: false, slow: q.speed < .5 ? q.speed : 1 } }; const V0 = P.v.length(); this.top = Math.max(this.top, V0); if (!seen) return;
+    for (let i = 0; i < (cut ? 60 : 1); i++) { g.world.update(g.cam, i ? .016 : Math.max(dt, .004), !!g.sky.tp?.over); if (!g.world.todo?.length) break; } g.banks.update(g.cam); if (cut) { g.sunC?.set(1e9, 0, 0); } g.lights(); g.traffic.shade(P, null); g.beams(real, g.traffic.on ? g.traffic.v : [], g.lamp > 0); if (this.turnV = g.turn) g.turn.value = 1.15 * Math.tanh(-P.sIn * 2.4 / 1.15); if (cut) g.post.first = true; if (k === 0) { g.snap = 4; for (let i = 0; i < 3; i++) g.draw(real); }
     const keep = g.prefs.blur; g.prefs.blur = true; g.draw(real); g.prefs.blur = keep; this.x.drawImage(g.r.domElement, 0, 0, this.w, this.h); this.words(q, u, k);
   }
   // the same moment once more from another side: whatever flew off starts again
-  back(t) { const g = this.g, s = this.s; this.fx.p = []; this.bits.clear(); mend(this.cm); g.scorch.visible = false; g.flash = 0; const dull = { sparks: NONE, add: NONE, boom: NONE, burst: NONE, throwWheels: NONE }; this.set(t); g.fx = g.debris = dull; this.P.ev = [...s.old, ...s.ev.filter(o => o.at < t)].map(o => o.e); g.events(); g.scorch.visible = false; this.put(); g.tr = 0; this.ei = s.ev.findIndex(o => o.at >= t); if (this.ei < 0) this.ei = s.ev.length; }
+  back(t) { const g = this.g, s = this.s; g.tread.wipe(); this.fx.p = []; this.bits.clear(); mend(this.cm); g.scorch.visible = false; g.flash = 0; const dull = { sparks: NONE, add: NONE, boom: NONE, burst: NONE, throwWheels: NONE }; this.set(t); g.fx = g.debris = dull; this.P.ev = [...s.old, ...s.ev.filter(o => o.at < t)].map(o => o.e); g.events(); g.scorch.visible = false; this.put(); g.tr = 0; this.ei = s.ev.findIndex(o => o.at >= t); if (this.ei < 0) this.ei = s.ev.length; }
   noise(e, k) { const n = (this.snd[k] ||= {}), f = n.f ||= []; if (this.piece.cam === 'wide' && this.snd.some((o, i) => i < k && o.f?.some(a => a[2] === e))) return; if (e.t === 'hit' && e.dv > 1.1) f.push(['crash', clamp(e.dv / 15, .05, 1), e]); else if (e.t === 'break') f.push(['crash', 1, e]); else if (e.t === 'tyre') f.push(['bang', 0, e]); else if (e.t === 'boom') f.push(['boom', 0, e]); }
   // ---------- cameras
   // where the car and everything else on the road are at a few moments of a shot, so that no bus drives into it
@@ -92,7 +92,7 @@ export class Clip {
   }
   check() { if (this.stop) throw new Error('stopped'); this.put(); }
   async encode(v, a, snd, tell) {
-    const { Muxer, ArrayBufferTarget } = await import('../vendor/mp4-muxer-5.2.2.js?e28296a3'), n = this.L.frames, target = new ArrayBufferTarget(), id = c => c.startsWith('avc') ? 'avc' : c.startsWith('vp09') ? 'vp9' : 'av1'; if (!snd) a = null; const mux = new Muxer({ target, fastStart: 'in-memory', firstTimestampBehavior: 'offset', video: { codec: id(v.codec), width: this.w, height: this.h, frameRate: FPS }, ...(a ? { audio: { codec: a.codec === 'opus' ? 'opus' : 'aac', sampleRate: 48000, numberOfChannels: 2 } } : {}) }); let bad = null; const oops = e => { bad ||= e; };
+    const { Muxer, ArrayBufferTarget } = await import('../../vendor/mp4-muxer-5.2.2.js'), n = this.L.frames, target = new ArrayBufferTarget(), id = c => c.startsWith('avc') ? 'avc' : c.startsWith('vp09') ? 'vp9' : 'av1'; if (!snd) a = null; const mux = new Muxer({ target, fastStart: 'in-memory', firstTimestampBehavior: 'offset', video: { codec: id(v.codec), width: this.w, height: this.h, frameRate: FPS }, ...(a ? { audio: { codec: a.codec === 'opus' ? 'opus' : 'aac', sampleRate: 48000, numberOfChannels: 2 } } : {}) }); let bad = null; const oops = e => { bad ||= e; };
     const ve = new VideoEncoder({ output: (c, m) => mux.addVideoChunk(c, m), error: oops }); ve.configure(v); let ae = null; if (a) { ae = new AudioEncoder({ output: (c, m) => mux.addAudioChunk(c, m), error: oops }); ae.configure(a); const L = snd.getChannelData(0), R = snd.getChannelData(1), S = 4800; for (let i = 0; i < L.length; i += S) { const m = Math.min(S, L.length - i), d = new Float32Array(m * 2); d.set(L.subarray(i, i + m)); d.set(R.subarray(i, i + m), m); const o = new AudioData({ format: 'f32-planar', sampleRate: 48000, numberOfFrames: m, numberOfChannels: 2, timestamp: Math.round(i / 48000 * 1e6), data: d }); ae.encode(o); o.close(); } }
     try { for (let k = 0; k < n; k++) { this.check(); this.next(true); const f = new VideoFrame(this.cv, { timestamp: Math.round(k * 1e6 / FPS), duration: Math.round(1e6 / FPS) }); ve.encode(f, { keyFrame: k % 60 === 0 }); f.close(); tell((k + 1) / n); do await rest(); while (ve.encodeQueueSize > 6 && !bad); if (bad) throw bad; } await ve.flush(); await ae?.flush(); if (bad) throw bad; } finally { if (ve.state !== 'closed') ve.close(); if (ae && ae.state !== 'closed') ae.close(); } mux.finalize(); return new Blob([target.buffer], { type: 'video/mp4' });
   }
