@@ -1,12 +1,12 @@
 // Turns a remembered crash, or the last seconds of a drive, into a short upright video with sound: filmed again from the roadside with the game's own light, dust and flames.
 import * as THREE from '../vendor/three.min.js?276d0543';
-import { G, clamp, lerp, sstep } from './common.js?c6d25984';
-import { CARS, PAINTS, carModel, pose, mend, COM } from './car.js?c6d25984';
-import { Fx, Debris } from './game.js?c6d25984';
-import { Audio } from './audio.js?c6d25984';
-import { recall } from './replay.js?c6d25984';
-import { MAP } from './maps.js?c6d25984';
-import { HOME } from './stage.js?c6d25984';
+import { G, clamp, lerp, sstep } from './common.js?c841d776';
+import { CARS, PAINTS, carModel, pose, mend, COM } from './car.js?c841d776';
+import { Fx, Debris } from './game.js?c841d776';
+import { Audio } from './audio.js?c841d776';
+import { recall } from './replay.js?c841d776';
+import { MAP } from './maps.js?c841d776';
+import { HOME } from './stage.js?c841d776';
 const V = THREE.Vector3, FPS = 30, rest = () => new Promise(q => setTimeout(q, 0)), NONE = () => { }, HOST = HOME.slice(8, -1);
 // ---------- what the video shows: a list of pieces, each a stretch of the drive at its own speed from its own camera
 function script(s) {

@@ -2,9 +2,9 @@
 // ground and the light on it are painted once into two maps when the hour changes, haze and cloud shade are worked out at the corners of the
 // shapes instead of at every dot, and each kind of thing gets a short piece of drawing code of its own in place of the general one.
 import * as THREE from '../vendor/three.min.js?276d0543';
-import { G, LITE, COMMON, SURFACE, DISSOLVE, fs, pass } from './common.js?c6d25984';
-import { HGT } from './sky.js?c6d25984';
-import { MAP } from './maps.js?c6d25984';
+import { G, LITE, COMMON, SURFACE, DISSOLVE, fs, pass } from './common.js?c841d776';
+import { HGT } from './sky.js?c841d776';
+import { MAP } from './maps.js?c841d776';
 const FOREST = !!MAP.forest, U = v => ({ value: v });
 Object.assign(G, { tLitS: U(null), tLitA: U(null), tFarS: U(null), tFarA: U(null), uLit: U(new THREE.Vector4(1, 1, 1, 1)) });
 
@@ -106,7 +106,8 @@ const BODY = {
  if(uSnow<200.)c.rgb=mix(c.rgb,vec3(.80,.84,.90),smoothstep(-40.,60.,vWPos.y-uSnow+20.)*.42);c.rgb*=1.-.22*uAir.w;}`],
   flag: ['varying vec3 vC;', 'c.rgb=vC*.82+.02;'],
 };
-const LEAFY = new Set(['leaf', 'plant', 'tree', 'imp', 'flag']);
+BODY.plant0 = BODY.plant1 = BODY.plant;
+const LEAFY = new Set(['leaf', 'plant0', 'plant1', 'tree', 'imp', 'flag']);
 const LIGHT = leaf => `float sh=vMC>.003?shade1()*vMC:0.;vec3 L=uSunCol*sh;vec3 o=(c.rgb+.04)*.3183*L*max(dot(N,uSunDir),0.)+(c.rgb*1.95+.04)*.3183*vMA*ao;${leaf ? 'o+=L*c.rgb*vec3(1.05,1.,.55)*((clamp(.4-dot(N,uSunDir)*.6,0.,1.))*.30+vMF*.55)*.3183;' : ''}
  if(lampsOn()>1e-4)o+=c.rgb*.3183*lampLight(N);gl_FragColor=vec4(o*vMT+vMS,1.);`;
 

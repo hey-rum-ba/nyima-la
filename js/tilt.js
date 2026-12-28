@@ -2,7 +2,7 @@
 // round the phone the other way, and that angle is the turn of the wheel. Which edge is on top is read from gravity too, never from the browser:
 // iPhones and Android phones report the direction of the screen the opposite way round, and trusting it once made the car steer backwards.
 // Lying nearly flat, gravity cannot see such a turn, so there the turn is followed movement by movement, and dipping one side steers as well.
-import { clamp, sstep } from './common.js?c6d25984';
+import { clamp, sstep } from './common.js?c841d776';
 const RAD = Math.PI / 180, FULL = { gentle: 48, normal: 34, quick: 24 }; // degrees of turn for all the steering there is
 export const canTilt = () => 'DeviceOrientationEvent' in window;
 const wrap = a => ((a + 180) % 360 + 360) % 360 - 180;
