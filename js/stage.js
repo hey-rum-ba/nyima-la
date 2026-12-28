@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import { clamp, lerp } from './common.js';
 import { MAP } from './maps.js';
 import { COM } from './car.js';
-// the game's own address, for links and videos: wherever this copy really lives, and the main one for every other copy
-export const HOME = /(^|\.)nyima-la\.pages\.dev$/.test(location.hostname) ? 'https://nyima-la.pages.dev/' : 'https://hey-rum-ba.github.io/nyima-la/';
+// the game's own address, for links and videos
+export const HOME = 'https://nyima-la.pages.dev/';
 // Where each stretch starts, how long it is, its name, where in the time an expert passes each fifth of it, and the expert's time in every car (Kiang, Bharal,
 // Chiru) on a dry road, in rain and in snow. These were driven by the game's own hardest rival. Links that people have sent count on this table: add to its
 // ends if need be, but never change or reorder it.

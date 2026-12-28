@@ -2,7 +2,7 @@
 
 A 3D driving game that runs in the browser, on a computer or a phone.
 
-**Play it: https://hey-rum-ba.github.io/nyima-la/**
+**Play it: https://nyima-la.pages.dev/**
 
 - Two roads: a 15.8 km loop over a high desert pass, and an 11 km loop through a cedar valley
 - Three cars that handle differently, with damage, punctures and gears
@@ -17,6 +17,8 @@ A 3D driving game that runs in the browser, on a computer or a phone.
 - Keyboard, gamepad and touch, and steering by turning the phone
 
 The menu opens at once. The first visit to a road downloads about 9 MB before you can drive and another 9 MB while you play. After that the files stay in your browser.
+
+The old address, https://hey-rum-ba.github.io/nyima-la/, passes everyone on, together with their name, streak and times. If a network blocks the new one, the game stays and plays at the old one.
 
 ## Controls
 
@@ -54,6 +56,10 @@ A new run opens at midnight in India. The road, the car and the weather are the 
 ## Crash videos
 
 After a crash, press K or the button. The game films the last seconds again from the roadside, adds the sound, and gives you an MP4 of about ten seconds. It is made on your own device and is not uploaded anywhere. Chrome, Edge and Safari make the best files.
+
+## Visitor count
+
+The site counts visits with Cloudflare Web Analytics, which sets no cookies and does not follow people around.
 
 ## Run it on your computer
 
