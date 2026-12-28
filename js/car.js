@@ -1,6 +1,6 @@
 // The 4x4: a rigid body on four sprung wheels, stepped at 240 Hz.
-import * as THREE from 'three';
-import { G, patch, clamp, lerp, sstep } from './common.js';
+import * as THREE from '../vendor/three.min.js?276d0543';
+import { G, patch, clamp, lerp, sstep } from './common.js?0735294c';
 const V = THREE.Vector3, Q = THREE.Quaternion;
 export const SPEC = { m: 1750, wx: .80, wf: -1.36, wr: 1.32, r: .42, rest: .50, k: 41000, c: 4300, gears: [3.9, 2.25, 1.48, 1.08, .84, .68], final: 4.3, rev: 3.8, idle: 850, red: 5200, tq: 430, drag: .95, grip: 1, dirt: 1, quick: 1, hold: 1, roll: 15000, tough: 1, note: 1 };
 // peaks: asphalt, gravel, earth, snow

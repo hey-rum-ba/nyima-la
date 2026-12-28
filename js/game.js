@@ -1,8 +1,8 @@
 // Traffic, particles, tyre marks, lap timing and the autopilot.
-import * as THREE from 'three';
-import { G, COMMON, patch, clamp, lerp, sstep, rng } from './common.js';
-import { SPEC } from './car.js';
-import { MAP } from './maps.js';
+import * as THREE from '../vendor/three.min.js?276d0543';
+import { G, COMMON, patch, clamp, lerp, sstep, rng } from './common.js?0735294c';
+import { SPEC } from './car.js?0735294c';
+import { MAP } from './maps.js?0735294c';
 const V = THREE.Vector3;
 export const LANE = 1.95;
 

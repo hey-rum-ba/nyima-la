@@ -1,10 +1,10 @@
 // The mountain: terrain level of detail, road, bridges, water, village, rocks, trees, flags.
-import * as THREE from 'three';
-import { G, LITE, SSR, SURFACE, COMMON, NEAR, FAR, patch, pass, fs, rng, clamp, lerp, sstep } from './common.js';
-import { HGT, MARCH } from './sky.js';
-import { heightTex, rgbTex } from './assets.js';
-import { MAP } from './maps.js';
-import { PLANT } from './woods.js';
+import * as THREE from '../vendor/three.min.js?276d0543';
+import { G, LITE, SSR, SURFACE, COMMON, NEAR, FAR, patch, pass, fs, rng, clamp, lerp, sstep } from './common.js?0735294c';
+import { HGT, MARCH } from './sky.js?0735294c';
+import { heightTex, rgbTex } from './assets.js?0735294c';
+import { MAP } from './maps.js?0735294c';
+import { PLANT } from './woods.js?0735294c';
 
 const FOREST = !!MAP.forest, V3 = THREE.Vector3, M4 = THREE.Matrix4, ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 export class World {

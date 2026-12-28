@@ -1,8 +1,8 @@
 // Loading. The menu comes first, then what the road cannot do without, then the finest ground pictures and the traffic.
-import * as THREE from 'three';
-import { MAP } from './maps.js';
-import { FILES } from './files.js';
-import { JOBS } from './unpack.js';
+import * as THREE from '../vendor/three.min.js?276d0543';
+import { MAP } from './maps.js?0735294c';
+import { FILES } from './files.js?0735294c';
+import { JOBS } from './unpack.js?0735294c';
 
 // Everything lives in pack/. js/files.js lists each file's size and a short fingerprint. A file that has been read once is kept in the
 // browser under that fingerprint, so it is only downloaded again when it has changed.
@@ -35,7 +35,7 @@ async function read(name, use, low) {
 let crew = null; const here = (job, b, arg) => new Promise(r => setTimeout(r)).then(() => JOBS[job](b, arg));
 function hire() {
   if (crew) return crew; crew = { free: [], wait: [], all: 0, ok: null }; const n = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 2)); let first; crew.ok = new Promise(r => first = r); setTimeout(() => first(crew.all > 0), 4000);
-  for (let i = 0; i < n; i++) try { const w = new Worker(import.meta.resolve?.('./unpack.js') || new URL('./unpack.js', import.meta.url), { type: 'module' }); w.jobs = new Map(); w.onerror = e => { e.preventDefault?.(); w.dead = true; const k = crew.free.indexOf(w); if (k >= 0) { crew.free.splice(k, 1); crew.all--; } for (const j of w.jobs.values()) j.no(new Error('worker')); w.jobs.clear(); if (!crew.all) { first(false); crew.wait.splice(0).forEach(f => f(null)); } }; w.onmessage = ({ data }) => { if (data === 'up') { crew.all++; first(true); return give(w); } const [id, out, err] = data, j = w.jobs.get(id); if (!j) return; w.jobs.delete(id); give(w); err ? j.no(new Error(err)) : j.yes(out); }; } catch { }
+  for (let i = 0; i < n; i++) try { const w = new Worker(import.meta.resolve?.('./unpack.js?0735294c') || new URL('./unpack.js?0735294c', import.meta.url), { type: 'module' }); w.jobs = new Map(); w.onerror = e => { e.preventDefault?.(); w.dead = true; const k = crew.free.indexOf(w); if (k >= 0) { crew.free.splice(k, 1); crew.all--; } for (const j of w.jobs.values()) j.no(new Error('worker')); w.jobs.clear(); if (!crew.all) { first(false); crew.wait.splice(0).forEach(f => f(null)); } }; w.onmessage = ({ data }) => { if (data === 'up') { crew.all++; first(true); return give(w); } const [id, out, err] = data, j = w.jobs.get(id); if (!j) return; w.jobs.delete(id); give(w); err ? j.no(new Error(err)) : j.yes(out); }; } catch { }
   return crew;
 }
 const give = w => { const f = crew.wait.shift(); if (f) f(w); else crew.free.push(w); }; let ticket = 0;
@@ -96,7 +96,7 @@ export function loadAll(r, q, carFile) {
   const A = { leaf: null }, set = async (k, p) => { A[k] = await p; }; A.ground = new Ground(r, q.tex, q.aniso);
   A.first = Promise.all([set('near', land.near), set('road', land.road), set('mask', land.mask), Promise.all([img(FIRST[3]), img(FIRST[4])]).then(([c, b]) => A.ground.start(c, b)), set('far', land.far), set('fmask', land.fmask)]);
   const near = past(FIRST.reduce((a, n) => a + size(n), 0) / net.need * .9), then = f => near.then(f);
-  A.second = Promise.all([set('props', then(() => model(THEN[0]))), then(() => model(THEN[1])).then(l => A.driver = l[0].geometry), then(() => img(THEN[2])).then(im => A.grass = cut(im)), then(() => model(carFile)).then(l => { A.car = l; A.carFile = carFile; }), ...F ? [then(() => img(THEN[3])).then(im => A.trees = cut(im)), set('timber', then(() => model(THEN[4]))), import('./forest.js').catch(() => import('./forest.js?again')).then(m => A.Woods = m.Woods)] : [then(() => img(THEN[3])).then(im => A.leaf = cut(im))]]);
+  A.second = Promise.all([set('props', then(() => model(THEN[0]))), then(() => model(THEN[1])).then(l => A.driver = l[0].geometry), then(() => img(THEN[2])).then(im => A.grass = cut(im)), then(() => model(carFile)).then(l => { A.car = l; A.carFile = carFile; }), ...F ? [then(() => img(THEN[3])).then(im => A.trees = cut(im)), set('timber', then(() => model(THEN[4]))), import('./forest.js?0735294c').catch(() => import('./forest.js?0735294c&again')).then(m => A.Woods = m.Woods)] : [then(() => img(THEN[3])).then(im => A.leaf = cut(im))]]);
   A.first.catch(() => {}); A.second.catch(() => {}); return A;
 }
 // fetched because somebody seems about to want it

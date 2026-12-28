@@ -1,12 +1,12 @@
 // Turns a remembered crash, or the last seconds of a drive, into a short upright video with sound: filmed again from the roadside with the game's own light, dust and flames.
-import * as THREE from 'three';
-import { G, clamp, lerp, sstep } from './common.js';
-import { CARS, PAINTS, carModel, pose, mend, COM } from './car.js';
-import { Fx, Debris } from './game.js';
-import { Audio } from './audio.js';
-import { recall } from './replay.js';
-import { MAP } from './maps.js';
-import { HOME } from './stage.js';
+import * as THREE from '../vendor/three.min.js?276d0543';
+import { G, clamp, lerp, sstep } from './common.js?0735294c';
+import { CARS, PAINTS, carModel, pose, mend, COM } from './car.js?0735294c';
+import { Fx, Debris } from './game.js?0735294c';
+import { Audio } from './audio.js?0735294c';
+import { recall } from './replay.js?0735294c';
+import { MAP } from './maps.js?0735294c';
+import { HOME } from './stage.js?0735294c';
 const V = THREE.Vector3, FPS = 30, rest = () => new Promise(q => setTimeout(q, 0)), NONE = () => { }, HOST = HOME.slice(8, -1);
 // ---------- what the video shows: a list of pieces, each a stretch of the drive at its own speed from its own camera
 function script(s) {
@@ -92,7 +92,7 @@ export class Clip {
   }
   check() { if (this.stop) throw new Error('stopped'); this.put(); }
   async encode(v, a, snd, tell) {
-    const { Muxer, ArrayBufferTarget } = await import('../vendor/mp4-muxer-5.2.2.js'), n = this.L.frames, target = new ArrayBufferTarget(), id = c => c.startsWith('avc') ? 'avc' : c.startsWith('vp09') ? 'vp9' : 'av1'; if (!snd) a = null; const mux = new Muxer({ target, fastStart: 'in-memory', firstTimestampBehavior: 'offset', video: { codec: id(v.codec), width: this.w, height: this.h, frameRate: FPS }, ...(a ? { audio: { codec: a.codec === 'opus' ? 'opus' : 'aac', sampleRate: 48000, numberOfChannels: 2 } } : {}) }); let bad = null; const oops = e => { bad ||= e; };
+    const { Muxer, ArrayBufferTarget } = await import('../vendor/mp4-muxer-5.2.2.js?e28296a3'), n = this.L.frames, target = new ArrayBufferTarget(), id = c => c.startsWith('avc') ? 'avc' : c.startsWith('vp09') ? 'vp9' : 'av1'; if (!snd) a = null; const mux = new Muxer({ target, fastStart: 'in-memory', firstTimestampBehavior: 'offset', video: { codec: id(v.codec), width: this.w, height: this.h, frameRate: FPS }, ...(a ? { audio: { codec: a.codec === 'opus' ? 'opus' : 'aac', sampleRate: 48000, numberOfChannels: 2 } } : {}) }); let bad = null; const oops = e => { bad ||= e; };
     const ve = new VideoEncoder({ output: (c, m) => mux.addVideoChunk(c, m), error: oops }); ve.configure(v); let ae = null; if (a) { ae = new AudioEncoder({ output: (c, m) => mux.addAudioChunk(c, m), error: oops }); ae.configure(a); const L = snd.getChannelData(0), R = snd.getChannelData(1), S = 4800; for (let i = 0; i < L.length; i += S) { const m = Math.min(S, L.length - i), d = new Float32Array(m * 2); d.set(L.subarray(i, i + m)); d.set(R.subarray(i, i + m), m); const o = new AudioData({ format: 'f32-planar', sampleRate: 48000, numberOfFrames: m, numberOfChannels: 2, timestamp: Math.round(i / 48000 * 1e6), data: d }); ae.encode(o); o.close(); } }
     try { for (let k = 0; k < n; k++) { this.check(); this.next(true); const f = new VideoFrame(this.cv, { timestamp: Math.round(k * 1e6 / FPS), duration: Math.round(1e6 / FPS) }); ve.encode(f, { keyFrame: k % 60 === 0 }); f.close(); tell((k + 1) / n); do await rest(); while (ve.encodeQueueSize > 6 && !bad); if (bad) throw bad; } await ve.flush(); await ae?.flush(); if (bad) throw bad; } finally { if (ve.state !== 'closed') ve.close(); if (ae && ae.state !== 'closed') ae.close(); } mux.finalize(); return new Blob([target.buffer], { type: 'video/mp4' });
   }

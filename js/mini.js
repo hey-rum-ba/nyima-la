@@ -1,10 +1,10 @@
 // Drawing for weak graphics. The world keeps its shapes, colours, light and haze, but the work is moved to where it is cheap: the look of the
 // ground and the light on it are painted once into two maps when the hour changes, haze and cloud shade are worked out at the corners of the
 // shapes instead of at every dot, and each kind of thing gets a short piece of drawing code of its own in place of the general one.
-import * as THREE from 'three';
-import { G, LITE, COMMON, SURFACE, DISSOLVE, fs, pass } from './common.js';
-import { HGT } from './sky.js';
-import { MAP } from './maps.js';
+import * as THREE from '../vendor/three.min.js?276d0543';
+import { G, LITE, COMMON, SURFACE, DISSOLVE, fs, pass } from './common.js?0735294c';
+import { HGT } from './sky.js?0735294c';
+import { MAP } from './maps.js?0735294c';
 const FOREST = !!MAP.forest, U = v => ({ value: v });
 Object.assign(G, { tLitS: U(null), tLitA: U(null), tFarS: U(null), tFarA: U(null), uLit: U(new THREE.Vector4(1, 1, 1, 1)) });
 

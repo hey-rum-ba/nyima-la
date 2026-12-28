@@ -1,7 +1,7 @@
 // Shared GPU state: every material in the game is lit by the code in this file.
-import * as THREE from 'three';
-import { MAP } from './maps.js';
-import { FOREST_SURFACE } from './woods.js';
+import * as THREE from '../vendor/three.min.js?276d0543';
+import { MAP } from './maps.js?0735294c';
+import { FOREST_SURFACE } from './woods.js?0735294c';
 
 const U = v => ({ value: v });
 export const G = { slick: 1,

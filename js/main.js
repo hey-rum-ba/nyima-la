@@ -1,20 +1,20 @@
-import * as THREE from 'three';
-import { mini, Land } from './mini.js';
-import { speed, tooMuch, capOf } from './speed.js';
-import { G, LITE, patch, clamp, lerp, sstep } from './common.js';
-import { loadAll, later, model, net, shaders, ahead, rest, tidy } from './assets.js';
-import { Sky } from './sky.js';
-import { World } from './world.js';
-import { Post } from './post.js';
-import { Vehicle, carModel, pose, PAINTS, COM, drawDial, dent, mend, WHEELS, CARS, HORNS, GHOST } from './car.js';
-import { Traffic, Fx, Debris, Marks, Trial, autopilot, LANE } from './game.js';
-import { Audio } from './audio.js';
-import { Race, COURSES, LEVELS } from './race.js';
-import { UI } from './ui.js';
-import { MAP } from './maps.js';
-import { Tilt, hold } from './tilt.js';
-import { Run } from './stage.js';
-import { Recorder } from './replay.js';
+import * as THREE from '../vendor/three.min.js?276d0543';
+import { mini, Land } from './mini.js?0735294c';
+import { speed, tooMuch, capOf } from './speed.js?0735294c';
+import { G, LITE, patch, clamp, lerp, sstep } from './common.js?0735294c';
+import { loadAll, later, model, net, shaders, ahead, rest, tidy } from './assets.js?0735294c';
+import { Sky } from './sky.js?0735294c';
+import { World } from './world.js?0735294c';
+import { Post } from './post.js?0735294c';
+import { Vehicle, carModel, pose, PAINTS, COM, drawDial, dent, mend, WHEELS, CARS, HORNS, GHOST } from './car.js?0735294c';
+import { Traffic, Fx, Debris, Marks, Trial, autopilot, LANE } from './game.js?0735294c';
+import { Audio } from './audio.js?0735294c';
+import { Race, COURSES, LEVELS } from './race.js?0735294c';
+import { UI } from './ui.js?0735294c';
+import { MAP } from './maps.js?0735294c';
+import { Tilt, hold } from './tilt.js?0735294c';
+import { Run } from './stage.js?0735294c';
+import { Recorder } from './replay.js?0735294c';
 
 const V = THREE.Vector3;
 export const TIERS = {
@@ -86,7 +86,7 @@ class Game {
   ahead(id) { if (id === 'p-map') { if (this.live && !navigator.connection?.saveData) ahead.road(); } else { ahead.models(Object.keys(CARS).map(c => this.file(c))); if (id === 'p-race') ahead.models(['race.json']); } }
   applyTime() { const t = this.sky.tp; this.sky.envT = 0; this.post.U.uExp.value = t.exp; this.post.U.uWarm.value.fromArray(t.warm); this.post.U.uSat.value = t.sat ?? 1; this.lamp = t.lamp || 0; G.uAir.value.w = t.rain ? 1 : t.snow ? .55 : prefs.wet ? .9 : 0; G.uRain.value = t.rain ? 1 : 0; G.slick = t.rain ? .90 : t.snow ? .85 : 1; G.uWind.value = t.over ? 1.5 : 1; this.world.land?.bake(); this.sun[1].shadow.needsUpdate = true; this.sunC.x = 1e9; this.snap = 3; }
   // playing with friends: fetched when first asked for
-  rooms() { return this.rp ||= import('./room.js').then(m => this.room = new m.Room(this)).catch(e => { this.rp = null; throw e; }); }
+  rooms() { return this.rp ||= import('./room.js?0735294c').then(m => this.room = new m.Room(this)).catch(e => { this.rp = null; throw e; }); }
   setTime(id, sent) { if (!TIMES[id]) return; if (this.running && !this.lending) return this.ui.toast('Everyone drives this run in the same light', 3000); if (this.room?.on && !sent) { if (!this.room.host) return this.ui.toast('The host sets the light and the weather', 3000); if (!this.sunJob) this.room.say({ k: 'sky', time: id, wet: prefs.wet }); } if (this.sunJob) { if (sent) setTimeout(() => this.setTime(id, sent), 700); return; } prefs.time = id; if (!sent) save(); if (!this.live && this.mode !== 'title') return; this.sunJob = { id, g: null, f: 0 }; }
   file(id) { const f = CARS[id].f; return this.q.thin ? f.replace('.json', '-lite.json') : f; }
   // swap the body on the same chassis

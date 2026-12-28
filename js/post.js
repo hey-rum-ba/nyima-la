@@ -1,6 +1,6 @@
 // Everything that happens to the picture after the scene is drawn.
-import * as THREE from 'three';
-import { G, pass, fs } from './common.js';
+import * as THREE from '../vendor/three.min.js?276d0543';
+import { G, pass, fs } from './common.js?0735294c';
 const HF = THREE.HalfFloatType, LIN = THREE.LinearFilter, W2 = () => ({ value: new THREE.Vector2() }), N = () => ({ value: null });
 const DEP = `uniform highp sampler2D tD;uniform vec2 uNF;float lin(float d){return uNF.x*uNF.y/(uNF.y-d*(uNF.y-uNF.x));}`;
 export class Post {
