@@ -1,0 +1,13 @@
+# Read by Cloudflare Pages. Every script and data file is asked for with a fingerprint of its contents, so a browser may keep it for good.
+/js/*
+  Cache-Control: public, max-age=31536000, immutable
+/vendor/*
+  Cache-Control: public, max-age=31536000, immutable
+/pack/*
+  Cache-Control: public, max-age=31536000, immutable
+# the pictures behind the menu carry no fingerprint
+/pack/title-*
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+/*
+  X-Content-Type-Options: nosniff
