@@ -1,7 +1,7 @@
 // Sky, volumetric clouds, sunlight, terrain shadows and the reflection map.
 import * as THREE from '../vendor/three.min.js?276d0543';
-import { MAP } from './maps.js?0735294c';
-import { G, COMMON, SURFACE, pass, fs, rng, NEAR, FAR } from './common.js?0735294c';
+import { MAP } from './maps.js?0c767a9e';
+import { G, COMMON, SURFACE, pass, fs, rng, NEAR, FAR } from './common.js?0c767a9e';
 
 export const HGT = /* glsl */`
 uniform highp usampler2D tNear,tFar;

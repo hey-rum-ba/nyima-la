@@ -1,12 +1,12 @@
 // Menus and dials.
-import { clamp } from './common.js?0735294c';
-import { PAINTS, CARS } from './car.js?0735294c';
-import { COURSES, LEVELS } from './race.js?0735294c';
-import { Tunes } from './tunes.js?0735294c';
-import { MAP, MAPS } from './maps.js?0735294c';
-import { canTilt } from './tilt.js?0735294c';
-import { MiniMap } from './minimap.js?0735294c';
-import { HOME, luggage, plan, today, dateOf, left, mine, streak, unwrap, rank, said, clock, MEDALS } from './stage.js?0735294c';
+import { clamp } from './common.js?0c767a9e';
+import { PAINTS, CARS } from './car.js?0c767a9e';
+import { COURSES, LEVELS } from './race.js?0c767a9e';
+import { Tunes } from './tunes.js?0c767a9e';
+import { MAP, MAPS } from './maps.js?0c767a9e';
+import { canTilt } from './tilt.js?0c767a9e';
+import { MiniMap } from './minimap.js?0c767a9e';
+import { HOME, luggage, plan, today, dateOf, left, mine, streak, unwrap, rank, said, clock, MEDALS } from './stage.js?0c767a9e';
 const COL = ['#ff7447', '#6fc9ff', '#9be36b', '#ff8fd0', '#c7a6ff', '#ffe08a']; // one for each player, the same as in room.js
 const CUPS = ['#f2b632', '#d5d9dc', '#cb7f45', '#6d675c'], SQ = ['#5fae57', '#f2b632', '#dd7a2f', '#e9e4d8', '#d8452f'], SKIES = { golden: 'golden hour', snow: 'snowfall', morning: 'morning', rain: 'monsoon rain', noon: 'midday', dusk: 'dusk', night: 'moonlight' };
 const mk = (t, x, c) => { const e = document.createElement(t); if (x !== undefined) e.textContent = x; if (c) e.className = c; return e; };
@@ -48,7 +48,7 @@ export class UI {
     const g = this.g; if (this.fm || !g.live || !g.rec || g.mode === 'title' || g.titleMenu) return; if (g.wreck && !g.comp && !g.room?.on) { const on = g.audio.on, R = g.rec; g.audio.on = false; for (let i = 0; i < 170 && R.m && g.time < (R.m.boom || R.m.t) + 2.7; i++) g.step(1 / 60, 0); g.audio.on = on; } // pressed at once: let the wreck finish falling, so that the film has an end
     const s = g.rec.pick(); if (!s) return this.toast('Drive a little first, then there is something to show', 3000); this.fm = true; g.mode = 'menu'; this.el.hud.hidden = true; $('clipb').hidden = true; if (this.stack.at(-1) !== 'p-clip') this.show('p-clip'); const P = $('cl-p'), B = $('cl-b'), S = $('cl-s'), D = $('cl-d'), X = $('cl-x'); $('cl-h').textContent = s.mark ? 'Crash video' : 'Your last ten seconds'; P.textContent = 'Setting up the cameras'; S.hidden = D.hidden = true; X.textContent = 'Cancel'; B.replaceChildren(); if (this.fu) URL.revokeObjectURL(this.fu); let c = null;
     try {
-      const { Clip } = await import('./clip.js?0735294c'); await new Promise(q => setTimeout(q, 60)); c = this.fc = new Clip(g, s); const blob = await c.make(f => { if (!B.firstChild) B.append(c.cv); P.textContent = `Filming: ${Math.round(f * 100)}%`; }), ext = /webm/.test(blob.type) ? 'webm' : 'mp4', name = `nyima-la-${s.mark ? 'crash' : 'drive'}-${Date.now() % 1e6}.${ext}`, file = new File([blob], name, { type: blob.type }); this.fu = URL.createObjectURL(blob); const v = document.createElement('video'); Object.assign(v, { src: this.fu, loop: true, controls: true, playsInline: true, autoplay: true }); B.replaceChildren(v); v.play().catch(() => { v.muted = true; v.play().catch(() => { }); });
+      const { Clip } = await import('./clip.js?0c767a9e'); await new Promise(q => setTimeout(q, 60)); c = this.fc = new Clip(g, s); const blob = await c.make(f => { if (!B.firstChild) B.append(c.cv); P.textContent = `Filming: ${Math.round(f * 100)}%`; }), ext = /webm/.test(blob.type) ? 'webm' : 'mp4', name = `nyima-la-${s.mark ? 'crash' : 'drive'}-${Date.now() % 1e6}.${ext}`, file = new File([blob], name, { type: blob.type }); this.fu = URL.createObjectURL(blob); const v = document.createElement('video'); Object.assign(v, { src: this.fu, loop: true, controls: true, playsInline: true, autoplay: true }); B.replaceChildren(v); v.play().catch(() => { v.muted = true; v.play().catch(() => { }); });
       const can = !!navigator.canShare?.({ files: [file] }); S.hidden = !can; D.hidden = false; D.className = can ? '' : 'big'; P.textContent = `${Math.round(c.seconds)} seconds, ${(blob.size / 1048576).toFixed(1)} MB. ${can ? 'Ready to send.' : 'Save it, then send it anywhere.'}`; S.onclick = async () => { try { await navigator.share({ files: [file], text: 'Nyima La: ' + HOME }); } catch (e) { if (e.name !== 'AbortError') P.textContent = 'Sharing did not work here. Save it instead.'; } }; D.onclick = () => this.saveFile(name, blob); (can ? S : D).focus();
     } catch (e) { if (e.message !== 'stopped') { console.warn(e); P.textContent = e.message === 'no encoder' ? 'This browser cannot make video files. Chrome, Edge and Safari can.' : 'The video could not be made this time.'; } } finally { this.fm = false; this.fc = null; X.textContent = 'Back'; }
   }
