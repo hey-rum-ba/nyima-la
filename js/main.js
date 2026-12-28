@@ -1,20 +1,20 @@
 import * as THREE from '../vendor/three.min.js?276d0543';
-import { mini, Land } from './mini.js?0c767a9e';
-import { speed, tooMuch, capOf } from './speed.js?0c767a9e';
-import { G, LITE, patch, clamp, lerp, sstep } from './common.js?0c767a9e';
-import { loadAll, later, model, net, shaders, texts, ahead, rest, tidy } from './assets.js?0c767a9e';
-import { Sky } from './sky.js?0c767a9e';
-import { World } from './world.js?0c767a9e';
-import { Post } from './post.js?0c767a9e';
-import { Vehicle, carModel, pose, PAINTS, COM, drawDial, dent, mend, WHEELS, CARS, HORNS, GHOST } from './car.js?0c767a9e';
-import { Traffic, Fx, Debris, Marks, Trial, autopilot, LANE } from './game.js?0c767a9e';
-import { Audio } from './audio.js?0c767a9e';
-import { Race, COURSES, LEVELS } from './race.js?0c767a9e';
-import { UI } from './ui.js?0c767a9e';
-import { MAP } from './maps.js?0c767a9e';
-import { Tilt, hold } from './tilt.js?0c767a9e';
-import { Run } from './stage.js?0c767a9e';
-import { Recorder } from './replay.js?0c767a9e';
+import { mini, Land } from './mini.js?0735294c';
+import { speed, tooMuch, capOf } from './speed.js?0735294c';
+import { G, LITE, patch, clamp, lerp, sstep } from './common.js?0735294c';
+import { loadAll, later, model, net, shaders, ahead, rest, tidy } from './assets.js?0735294c';
+import { Sky } from './sky.js?0735294c';
+import { World } from './world.js?0735294c';
+import { Post } from './post.js?0735294c';
+import { Vehicle, carModel, pose, PAINTS, COM, drawDial, dent, mend, WHEELS, CARS, HORNS, GHOST } from './car.js?0735294c';
+import { Traffic, Fx, Debris, Marks, Trial, autopilot, LANE } from './game.js?0735294c';
+import { Audio } from './audio.js?0735294c';
+import { Race, COURSES, LEVELS } from './race.js?0735294c';
+import { UI } from './ui.js?0735294c';
+import { MAP } from './maps.js?0735294c';
+import { Tilt, hold } from './tilt.js?0735294c';
+import { Run } from './stage.js?0735294c';
+import { Recorder } from './replay.js?0735294c';
 
 const V = THREE.Vector3;
 export const TIERS = {
@@ -50,14 +50,14 @@ class Game {
   // Getting ready. The menu works from the first moment. Everything the road needs is downloaded and built behind it; a choice made before that is
   // done is carried out as soon as it can be. The finest ground pictures and the traffic follow while the player is already moving.
   async boot() {
-    const mob = this.mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 2 && innerWidth < 1100), T = this.times = { menu: performance.now() }, ui = this.ui = new UI(this); this.audio = new Audio(); this.audio.music = prefs.music; ui.early(); texts(); try { const s = sessionStorage.getItem('nyima.back'); sessionStorage.removeItem('nyima.back'); if (s) this.hold(() => this.start('drive', +s)); } catch { } await next();
+    const mob = this.mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 2 && innerWidth < 1100), T = this.times = { menu: performance.now() }, ui = this.ui = new UI(this); this.audio = new Audio(); this.audio.music = prefs.music; ui.early(); try { const s = sessionStorage.getItem('nyima.back'); sessionStorage.removeItem('nyima.back'); if (s) this.hold(() => this.start('drive', +s)); } catch { } await next();
     const cv = document.getElementById('gl'); let r; try { r = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance', alpha: false, stencil: false }); } catch (e) { ui.fail('This browser could not start 3D graphics. Turn on hardware acceleration in its settings, or try Chrome or Edge on a computer.'); return; }
-    this.r = r; r.toneMapping = THREE.NoToneMapping; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.info.autoReset = false; r.debug.checkShaderErrors = !!window.__manual; const gl = r.getContext(), ex = gl.getExtension('WEBGL_debug_renderer_info'); this.gpu = ex ? gl.getParameter(ex.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER) || '';
+    this.r = r; r.toneMapping = THREE.NoToneMapping; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.info.autoReset = false; const gl = r.getContext(), ex = gl.getExtension('WEBGL_debug_renderer_info'); this.gpu = ex ? gl.getParameter(ex.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER) || '';
     // the level: the player's own choice, or what a quick test of the graphics says, or less if that has proved too much before
     let tier = prefs.quality; const rungs = this.ladder = LADDER[mob ? 'hand' : 'desk'].map(a => a[0]); if (!TIERS[tier]) { const m = this.speed = await speed(gl, this.gpu); r.resetState(); let k = LADDER[mob ? 'hand' : 'desk'].findIndex(a => m.score >= a[1]); const cap = rungs.indexOf(capOf(m)); if (cap >= 0) k = Math.max(k, Math.min(cap + 1, rungs.length - 1)); tier = rungs[k]; } const f = new URLSearchParams(location.search).get('q'); if (TIERS[f]) tier = f; this.tier = tier; this.q = { ...TIERS[tier] }; LITE.on = !!this.q.lite || !!this.q.mini; if (this.q.mini) { LITE.mini = mini; LITE.Land = Land; } ui.tier(tier);
     let step = 0; const steps = 58, show = () => ui.progress(.82 * net.done / net.need + .18 * step / steps, net.done < net.need * .995 ? `Loading, ${net.done.toFixed(1)} of ${net.need.toFixed(1)} MB` : 'Almost ready'), tick = async () => { step++; show(); await next(); }; net.done = 0; net.on = show;
     try {
-      const car0 = prefs.car, A = this.A = loadAll(r, this.q, this.file(car0)), pre = this.pre = shaders(r, tier), fonts = Promise.race([document.fonts.load('700 70px Khand').catch(() => {}), new Promise(q => setTimeout(q, 2500))]);
+      const car0 = prefs.car, A = this.A = loadAll(r, this.q, this.file(car0)), pre = shaders(r, tier), fonts = Promise.race([document.fonts.load('700 70px Khand').catch(() => {}), new Promise(q => setTimeout(q, 2500))]);
       const scene = this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(52, 1, .25, 17500); await next();
       this.sun = [0, 1].map(i => { const l = new THREE.DirectionalLight(0xffffff, 1); l.castShadow = true; const s = this.q.sh, h = i ? 170 : 30; l.shadow.mapSize.set(i ? Math.min(2048, s) : s, i ? Math.min(2048, s) : s); Object.assign(l.shadow.camera, { left: -h, right: h, top: h, bottom: -h, near: 1, far: i ? 900 : 260 }); l.shadow.bias = i ? -.0003 : -.00013; l.shadow.normalBias = i ? .16 : .03; l.shadow.radius = i ? 1.3 : 1.9; scene.add(l, l.target); l.h = h; return l; }); this.sun[1].shadow.autoUpdate = false; this.sunC = new V(1e9, 0, 0);
       this.sky = new Sky(r, this.q); await next(); this.post = new Post(r, this.q); await A.first; T.land = performance.now(); await tick();
@@ -66,7 +66,7 @@ class Game {
       this.car = new Vehicle(w); let id = car0, list = A.car; while (id !== prefs.car) { id = prefs.car; try { list = await model(this.file(id)); } catch (e) { console.error(e); prefs.car = id = car0; list = A.car; } } this.lists = { [car0]: A.car, [id]: list }; this.fit(list, id); await tick();
       this.traffic = new Traffic(w, scene, mob || this.q.mini ? 12 : 22, mob || this.q.mini ? 600 : 1100, this.q.thin ? 45 : mob ? 75 : 130); this.traffic.cam = this.cam; this.fx = new Fx(scene); this.debris = new Debris(w, scene, this.cm); this.scorch = scorch(scene); this.car.ev = []; this.rec = new Recorder(this); this.marks = new Marks(scene); this.lap = this.trial = new Trial(w, id); this.race = this.solo = new Race(w, scene, this.traffic.gm, this.fx); this.setPaint(prefs.paint); this.car.manual = prefs.manual;
       this.input(); addEventListener('resize', () => this.resize()); self.ResizeObserver && new ResizeObserver(() => { const e = this.r.domElement; if (Math.abs(e.clientWidth / Math.max(1, e.clientHeight) - this.cam.aspect) > .002) this.resize(); }).observe(this.r.domElement); this.resize(); this.car.place(MAP.demo, -LANE); for (let i = 0; i < 30; i++) this.car.step(1 / 60, { steer: 0, throttle: 0, brake: 1, park: true }); await tick();
-      this.applyTime(); this.mode = 'title'; ui.route(w); w.initUI?.(); this.camera(0); this.cam.updateMatrixWorld(); const late = this.toCome = pre ? [this.traffic.sample, this.debris.im] : []; late.forEach(o => scene.remove(o)); this.first0 = r.info.programs.length; await pre?.ready(25000); await tick(); try { await r.compileAsync(scene, this.cam); } catch { } await tick();
+      this.applyTime(); this.mode = 'title'; ui.route(w); w.initUI?.(); this.camera(0); this.cam.updateMatrixWorld(); const P = await pre; await P?.ready(25000); await tick(); try { await r.compileAsync(scene, this.cam); } catch { } await tick(); P?.drop();
       // take up the first position, plant around it and draw everything once, all behind the picture
       this.live = true; this.fade = 0; const go = this.want; this.want = null; if (go) go(); this.step(1 / 60); await tick(); this.warm(); await tick(); this.fade = 0; this.draw(0); if (lit !== prefs.time) this.setTime(prefs.time);
     } catch (e) { console.error(e); ui.fail('The road did not finish loading. Check the connection and try again. (' + String(e?.message || e).slice(0, 160) + ')'); return; }
@@ -75,16 +75,10 @@ class Game {
   // what comes afterwards, a little at a time
   async extras() {
     const T = this.times, frame = () => new Promise(q => { const t = performance.now(), f = () => q((performance.now() - t) / 1000); document.hidden || window.__manual ? setTimeout(f, 16) : requestAnimationFrame(f); }), tell = () => { const f = t => (t / 1000).toFixed(1); this.loaded = `Menu after ${f(T.menu)} seconds, ready to drive after ${f(T.ready)} (${T.mb.toFixed(1)} MB downloaded)` + (T.full ? `, everything in place after ${f(T.full)}.` : '. The finest ground pictures and the traffic are still on their way.'); }; tell();
-    await this.prepare(frame); this.pre?.drop(); this.pre = null; window.__late = true;
     for (let wait = 2; ; wait = Math.min(60, wait * 2)) { // a lost connection must not leave the road empty for good
-      try { const l = await later(this.A, frame, () => !document.hidden && this.fade > .3); await l.traffic.then(async list => { if (this.traffic.v.length) return; for (const _ of this.traffic.fill(list, v => this.traffic.join(v, this.car, prefs.traffic === 'busy' ? 1150 : 2000))) { await frame(); await frame(); } }); await l.ground(); break; } catch (e) { console.warn(e); await new Promise(q => setTimeout(q, wait * 1000)); }
+      try { const l = await later(this.A, frame, () => !document.hidden && this.fade > .3); await Promise.all([l.ground, l.traffic.then(async list => { if (this.traffic.v.length) return; for (const _ of this.traffic.fill(list, v => this.traffic.join(v, this.car, prefs.traffic === 'busy' ? 1150 : 2000))) { await frame(); await frame(); } })]); break; } catch (e) { console.warn(e); await new Promise(q => setTimeout(q, wait * 1000)); }
     }
     T.full = performance.now(); tell(); rest(); tidy(); window.__full = true;
-  }
-  // what only traffic and crashes need: got ready while the player is on the way, then drawn once far below the ground, one piece at a time
-  async prepare(frame) {
-    const { r, scene, cam } = this; try { await this.pre?.rest(20000); for (const o of this.toCome) await r.compileAsync(o, cam, scene); } catch (e) { console.warn(e); }
-    for (const o of this.toCome.splice(0)) { scene.add(o); if (!o.children.length) continue; const v = o.visible; o.visible = true; for (const m of o.children) m.visible = false; for (const m of o.children) { m.visible = true; m.frustumCulled = false; await frame(); await frame(); m.visible = false; } for (const m of o.children) { m.visible = true; m.frustumCulled = true; } o.visible = v; }
   }
   // chosen before the road was ready
   hold(f) { this.want = f; this.audio.on = prefs.sound; this.audio.start(); this.ui.waiting(true); }
@@ -92,7 +86,7 @@ class Game {
   ahead(id) { if (id === 'p-map') { if (this.live && !navigator.connection?.saveData) ahead.road(); } else { ahead.models(Object.keys(CARS).map(c => this.file(c))); if (id === 'p-race') ahead.models(['race.json']); } }
   applyTime() { const t = this.sky.tp; this.sky.envT = 0; this.post.U.uExp.value = t.exp; this.post.U.uWarm.value.fromArray(t.warm); this.post.U.uSat.value = t.sat ?? 1; this.lamp = t.lamp || 0; G.uAir.value.w = t.rain ? 1 : t.snow ? .55 : prefs.wet ? .9 : 0; G.uRain.value = t.rain ? 1 : 0; G.slick = t.rain ? .90 : t.snow ? .85 : 1; G.uWind.value = t.over ? 1.5 : 1; this.world.land?.bake(); this.sun[1].shadow.needsUpdate = true; this.sunC.x = 1e9; this.snap = 3; }
   // playing with friends: fetched when first asked for
-  rooms() { return this.rp ||= import('./room.js?0c767a9e').then(m => this.room = new m.Room(this)).catch(e => { this.rp = null; throw e; }); }
+  rooms() { return this.rp ||= import('./room.js?0735294c').then(m => this.room = new m.Room(this)).catch(e => { this.rp = null; throw e; }); }
   setTime(id, sent) { if (!TIMES[id]) return; if (this.running && !this.lending) return this.ui.toast('Everyone drives this run in the same light', 3000); if (this.room?.on && !sent) { if (!this.room.host) return this.ui.toast('The host sets the light and the weather', 3000); if (!this.sunJob) this.room.say({ k: 'sky', time: id, wet: prefs.wet }); } if (this.sunJob) { if (sent) setTimeout(() => this.setTime(id, sent), 700); return; } prefs.time = id; if (!sent) save(); if (!this.live && this.mode !== 'title') return; this.sunJob = { id, g: null, f: 0 }; }
   file(id) { const f = CARS[id].f; return this.q.thin ? f.replace('.json', '-lite.json') : f; }
   // swap the body on the same chassis

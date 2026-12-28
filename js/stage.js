@@ -1,8 +1,8 @@
 // Today's run: one short stretch of road a day, the same for everybody, and ghosts small enough to travel inside a link.
 import * as THREE from '../vendor/three.min.js?276d0543';
-import { clamp, lerp } from './common.js?0c767a9e';
-import { MAP } from './maps.js?0c767a9e';
-import { COM } from './car.js?0c767a9e';
+import { clamp, lerp } from './common.js?0735294c';
+import { MAP } from './maps.js?0735294c';
+import { COM } from './car.js?0735294c';
 // the game's own address, for links and videos
 export const HOME = 'https://nyima-la.pages.dev/';
 // Where each stretch starts, how long it is, its name, where in the time an expert passes each fifth of it, and the expert's time in every car (Kiang, Bharal,
