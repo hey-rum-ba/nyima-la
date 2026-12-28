@@ -1,5 +1,5 @@
 // All sound is made in the browser: no recordings.
-import { clamp, lerp } from './common.js?c841d776';
+import { clamp, lerp } from './common.js?c6d25984';
 export class Audio {
   constructor() { this.on = false; this.music = true; }
   start() {

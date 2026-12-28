@@ -1,7 +1,7 @@
 // Shared GPU state: every material in the game is lit by the code in this file.
 import * as THREE from '../vendor/three.min.js?276d0543';
-import { MAP } from './maps.js?c841d776';
-import { FOREST_SURFACE } from './woods.js?c841d776';
+import { MAP } from './maps.js?c6d25984';
+import { FOREST_SURFACE } from './woods.js?c6d25984';
 
 const U = v => ({ value: v });
 export const G = { slick: 1,
@@ -211,7 +211,7 @@ radiance*=VERGE;iblIrradiance*=VERGE;
 #endif`;
 
 // Phones: matt things get plain diffuse light, and ground layers that barely show are left out. The time saved goes into sharpness.
-export const LITE = { on: false, soft: new Set(['terrain', 'rock', 'prop', 'gompa', 'leaf', 'plant0', 'plant1', 'flag', 'yak']) };
+export const LITE = { on: false, soft: new Set(['terrain', 'rock', 'prop', 'gompa', 'leaf', 'plant', 'flag', 'yak']) };
 // what the full shading adds on rough ground: sky light twice over (it reaches the surface as light and as reflection) and a faint sheen
 const SHEEN = `#define SOFT_K 1.95\n#define SOFT_D .04\n#define SOFT_I .04\n`;
 let key = 0;

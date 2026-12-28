@@ -1,5 +1,5 @@
 // What the ground of the forest road looks like: litter, moss, stones, and tree tops from far away.
-import { MAP } from './maps.js?c841d776';
+import { MAP } from './maps.js?c6d25984';
 const f = v => (+v).toFixed(1), spots = (MAP.glades || []).map(([x, z, r]) => `g=max(g,1.-smoothstep(${f(r * .78)},${f(r)},length(q-vec2(${f(x)},${f(z)}))));`).join('');
 export const GLADE = `float glade(vec2 q){float n=texture(tNoise,q/520.).r*.65+texture(tNoise,q/170.+.31).g*.35;float g=1.-smoothstep(.20,.32,n);${spots}return g;}`;
 export const FOREST_SURFACE = /* glsl */`

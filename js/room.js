@@ -2,11 +2,11 @@
 // devices to each other, and from then on they talk directly, with the host passing messages on. Where their networks do not allow that, the messages go
 // through a relay instead (relay.js). Nothing is stored anywhere. These files and the library are only fetched when somebody asks for a room.
 import * as THREE from '../vendor/three.min.js?276d0543';
-import { clamp, lerp } from './common.js?c841d776';
-import { CARS, PAINTS, HORNS } from './car.js?c841d776';
-import { Race, Rival, COURSES, bump } from './race.js?c841d776';
-import { MAP, MAPS } from './maps.js?c841d776';
-import { Relay, canRelay } from './relay.js?c841d776';
+import { clamp, lerp } from './common.js?c6d25984';
+import { CARS, PAINTS, HORNS } from './car.js?c6d25984';
+import { Race, Rival, COURSES, bump } from './race.js?c6d25984';
+import { MAP, MAPS } from './maps.js?c6d25984';
+import { Relay, canRelay } from './relay.js?c6d25984';
 const V = THREE.Vector3, Q = THREE.Quaternion, VER = 1, PRE = 'nyima-la-', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', RATE = 1 / 20, SIZE = 40, now = () => performance.now();
 export const MAX = 6, COLOURS = ['#ff7447', '#6fc9ff', '#9be36b', '#ff8fd0', '#c7a6ff', '#ffe08a'];
 export const clean = n => String(n ?? '').replace(/[^\p{L}\p{M}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 12);
