@@ -1,9 +1,9 @@
 // Races against five rivals. They drive the same simulated cars as you, on the same tyres.
-import * as THREE from 'three';
-import { G, patch, clamp, lerp, sstep, rng } from './common.js';
-import { Vehicle, COM } from './car.js';
-import { model } from './assets.js';
-import { MAP } from './maps.js';
+import * as THREE from '../vendor/three.min.js?276d0543';
+import { G, patch, clamp, lerp, sstep, rng } from './common.js?c841d776';
+import { Vehicle, COM } from './car.js?c841d776';
+import { model } from './assets.js?c841d776';
+import { MAP } from './maps.js?c841d776';
 const V = THREE.Vector3, UP = new V(0, 1, 0);
 export const COURSES = MAP.courses;
 // lat: cornering they dare, brk: how late they brake, top: speed limit in m/s, thr: how much throttle they use, wait: how far ahead they get before easing off
