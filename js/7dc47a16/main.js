@@ -1,20 +1,21 @@
-import * as THREE from '../vendor/three.min.js?276d0543';
-import { mini, Land } from './mini.js?0735294c';
-import { speed, tooMuch, capOf } from './speed.js?0735294c';
-import { G, LITE, patch, clamp, lerp, sstep } from './common.js?0735294c';
-import { loadAll, later, model, net, shaders, ahead, rest, tidy } from './assets.js?0735294c';
-import { Sky } from './sky.js?0735294c';
-import { World } from './world.js?0735294c';
-import { Post } from './post.js?0735294c';
-import { Vehicle, carModel, pose, PAINTS, COM, drawDial, dent, mend, WHEELS, CARS, HORNS, GHOST } from './car.js?0735294c';
-import { Traffic, Fx, Debris, Marks, Trial, autopilot, LANE } from './game.js?0735294c';
-import { Audio } from './audio.js?0735294c';
-import { Race, COURSES, LEVELS } from './race.js?0735294c';
-import { UI } from './ui.js?0735294c';
-import { MAP } from './maps.js?0735294c';
-import { Tilt, hold } from './tilt.js?0735294c';
-import { Run } from './stage.js?0735294c';
-import { Recorder } from './replay.js?0735294c';
+import * as THREE from '../../vendor/three-276d0543.js';
+import { mini, Land } from './mini.js';
+import { speed, tooMuch, capOf } from './speed.js';
+import { G, LITE, patch, clamp, lerp, sstep } from './common.js';
+import { loadAll, later, model, net, shaders, texts, ahead, rest, tidy } from './assets.js';
+import { Sky } from './sky.js';
+import { World } from './world.js';
+import { Post } from './post.js';
+import { Vehicle, carModel, pose, PAINTS, COM, drawDial, dent, mend, WHEELS, CARS, HORNS, GHOST } from './car.js';
+import { Traffic, Fx, Debris, Marks, Trial, autopilot, LANE } from './game.js';
+import { Audio } from './audio.js';
+import { Race, COURSES, LEVELS } from './race.js';
+import { UI } from './ui.js';
+import { MAP } from './maps.js';
+import { Tilt, hold } from './tilt.js';
+import { Run } from './stage.js';
+import { Recorder } from './replay.js';
+import { Tread, Banks } from './snow.js';
 
 const V = THREE.Vector3;
 export const TIERS = {
@@ -23,17 +24,18 @@ export const TIERS = {
   low: { mini: 1, near: 32, thin: 1, trees: [0, 54, 8.2, 17, 1400], ssr: 0, rain: 1400, msaa: 0, tex: 512, pano: 1024, sunMap: 1024, nrm: 2048, env: 0, lod: 1.5, grass: 13000, shrubs: 2600, crags: .5, rocks: .5, ao: 0, mb: 0, rays: 0, sh: 1024, march: [.36, 9], aniso: 4, px: 1.05e6, out: 2.1e6 },
   phone: { mini: 1, near: 45, thin: 1, trees: [0, 66, 8, 16, 1600], ssr: 0, rain: 1800, msaa: 0, tex: 1024, pano: 2048, sunMap: 1024, nrm: 2048, env: 0, lod: 1.7, grass: 20000, shrubs: 4000, crags: .6, rocks: .6, ao: 0, shr: 1, mb: 0, rays: 1, sh: 1536, march: [.30, 11], aniso: 4, px: 1.25e6, out: 2.8e6 },
   phoneplus: { lite: 1, near: 62, trees: [22, 84, 7.4, 14, 2200], ssr: 0, rain: 2600, msaa: 4, tex: 1024, pano: 2048, sunMap: 1024, nrm: 2048, lod: 2, grass: 30000, shrubs: 6000, crags: .8, rocks: .8, ao: 1, mb: 0, rays: 1, sh: 1536, march: [.14, 24], aniso: 4, px: 1.55e6, out: 3.2e6 },
-  medium: { lite: 1, near: 62, trees: [0, 74, 7.2, 13, 2300], ssr: 12, msaa: 2, tex: 1024, pano: 2048, sunMap: 1024, nrm: 2048, lod: 1.8, grass: 30000, shrubs: 6000, crags: .8, rocks: .8, ao: 1, mb: 1, rays: 1, sh: 1536, march: [.14, 24], aniso: 4, px: 1.4e6 },
-  high: { trees: [34, 108, 6.3, 11.2, 3800], envs: 512, ssr: 26, rain: 4200, msaa: 4, tex: 1024, pano: 2048, sunMap: 2048, nrm: 4096, lod: 2.5, grass: 76000, shrubs: 15000, rocks: 1, ao: 1, mb: 1, rays: 1, sh: 2048, march: [.10, 36], aniso: 8, px: 2.4e6 },
-  ultra: { trees: [52, 150, 5.7, 10, 6000], envs: 512, ssr: 36, rain: 6500, msaa: 4, tex: 1024, pano: 4096, sunMap: 2048, nrm: 4096, lod: 3.4, grass: 130000, shrubs: 26000, rocks: 1.6, ao: 1, mb: 1, rays: 1, sh: 3072, march: [.055, 60], aniso: 16, px: 8.4e6 } };
+  medium: { lite: 1, near: 62, trees: [0, 74, 7.2, 13, 2300], ssr: 12, msaa: 2, tex: 1024, pano: 2048, sunMap: 1024, nrm: 2048, lod: 1.8, grass: 30000, shrubs: 6000, crags: .8, rocks: .8, ao: 1, mb: 1, rays: 1, beams: 1, sh: 1536, march: [.14, 24], aniso: 4, px: 1.4e6 },
+  high: { trees: [34, 108, 6.3, 11.2, 3800], envs: 512, ssr: 26, rain: 4200, msaa: 4, tex: 1024, pano: 2048, sunMap: 2048, nrm: 4096, lod: 2.5, grass: 76000, shrubs: 15000, rocks: 1, ao: 1, mb: 1, rays: 1, beams: 1, sh: 2048, march: [.10, 36], aniso: 8, px: 2.4e6 },
+  ultra: { trees: [52, 150, 5.7, 10, 6000], envs: 512, ssr: 36, rain: 6500, msaa: 4, tex: 1024, pano: 4096, sunMap: 2048, nrm: 4096, lod: 3.4, grass: 130000, shrubs: 26000, rocks: 1.6, ao: 1, mb: 1, rays: 1, beams: 1, sh: 3072, march: [.055, 60], aniso: 16, px: 8.4e6 } };
 // Which level for which speed (see speed.js), best first. Phones have their own two; the rest is shared.
 const LADDER = { desk: [['high', .52], ['medium', .22], ['low', .09], ['mini', 0]], hand: [['phoneplus', .24], ['phone', .10], ['low', .05], ['mini', 0]] }, WAS = { ultra: 'high' };
 export const TIMES = {
-  morning: { name: 'Morning', az: 104, el: 20, cov: .46, mie: 1.0, haze: .9, csh: .4, tint: [1, .93, .80], exp: .32, warm: [1.0, 1, 1] },
-  noon: { name: 'Midday', az: 168, el: 54, cov: .48, mie: .8, haze: .8, csh: .55, exp: .27, warm: [1, 1, 1] },
-  golden: { name: 'Golden hour', az: 251, el: 11, cov: .47, mie: 1.8, haze: 1.15, csh: .3, tint: [1.08, .84, .58], exp: .37, warm: [1.01, 1, 1], sat: .96 },
+  morning: { name: 'Morning', az: 104, el: 20, cov: .46, mie: 1.0, haze: .9, csh: .4, beam: .5, tint: [1, .93, .80], exp: .32, warm: [1.0, 1, 1] },
+  noon: { name: 'Midday', az: 168, el: 54, cov: .48, mie: .8, haze: .8, csh: .55, beam: .35, exp: .27, warm: [1, 1, 1] },
+  golden: { name: 'Golden hour', az: 251, el: 11, cov: .47, mie: 1.8, haze: 1.15, csh: .3, beam: .5, tint: [1.08, .84, .58], exp: .37, warm: [1.01, 1, 1], sat: .96 },
   dusk: { name: 'Dusk', az: 262, el: 2.4, cov: .50, mie: 2.2, haze: 1.4, csh: .1, tint: [1, .90, .86], exp: .33, warm: [.99, .99, 1.06], sat: .84, lamp: .6 },
   night: { name: 'Moonlight', az: 150, el: 36, cov: .38, mie: 1, haze: .9, csh: .5, night: 1, exp: .46, warm: [.94, .98, 1.08], sat: .9, lamp: 1 },
+  fresh: { name: 'Fresh snow', az: 112, el: 15, cov: .36, mie: .8, haze: .85, mist: .2, csh: .25, beam: .4, tint: [1, .965, .90], snow: -75, exp: .25, warm: [.985, 1, 1.03], sat: 1 },
   snow: { name: 'Snowfall', az: 215, el: 38, cov: .90, mie: 2.5, haze: 4.5, mist: 1.1, over: 1, snow: -75, exp: .31, warm: [.98, 1, 1.03], sat: .92, lamp: .7 },
   rain: { name: 'Monsoon rain', az: 205, el: 34, cov: .90, mie: 2.5, haze: 2.4, mist: .8, over: 1, rain: 1, exp: .34, warm: [.97, 1, 1.03], sat: .97, lamp: .7 } };
 
@@ -50,35 +52,41 @@ class Game {
   // Getting ready. The menu works from the first moment. Everything the road needs is downloaded and built behind it; a choice made before that is
   // done is carried out as soon as it can be. The finest ground pictures and the traffic follow while the player is already moving.
   async boot() {
-    const mob = this.mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 2 && innerWidth < 1100), T = this.times = { menu: performance.now() }, ui = this.ui = new UI(this); this.audio = new Audio(); this.audio.music = prefs.music; ui.early(); try { const s = sessionStorage.getItem('nyima.back'); sessionStorage.removeItem('nyima.back'); if (s) this.hold(() => this.start('drive', +s)); } catch { } await next();
+    const mob = this.mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 2 && innerWidth < 1100), T = this.times = { menu: performance.now() }, ui = this.ui = new UI(this); this.audio = new Audio(); this.audio.music = prefs.music; ui.early(); texts(); try { const s = sessionStorage.getItem('nyima.back'); sessionStorage.removeItem('nyima.back'); if (s) this.hold(() => this.start('drive', +s)); } catch { } await next();
     const cv = document.getElementById('gl'); let r; try { r = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance', alpha: false, stencil: false }); } catch (e) { ui.fail('This browser could not start 3D graphics. Turn on hardware acceleration in its settings, or try Chrome or Edge on a computer.'); return; }
-    this.r = r; r.toneMapping = THREE.NoToneMapping; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.info.autoReset = false; const gl = r.getContext(), ex = gl.getExtension('WEBGL_debug_renderer_info'); this.gpu = ex ? gl.getParameter(ex.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER) || '';
+    this.r = r; r.toneMapping = THREE.NoToneMapping; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.info.autoReset = false; r.debug.checkShaderErrors = !!window.__manual; const gl = r.getContext(), ex = gl.getExtension('WEBGL_debug_renderer_info'); this.gpu = ex ? gl.getParameter(ex.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER) || '';
     // the level: the player's own choice, or what a quick test of the graphics says, or less if that has proved too much before
     let tier = prefs.quality; const rungs = this.ladder = LADDER[mob ? 'hand' : 'desk'].map(a => a[0]); if (!TIERS[tier]) { const m = this.speed = await speed(gl, this.gpu); r.resetState(); let k = LADDER[mob ? 'hand' : 'desk'].findIndex(a => m.score >= a[1]); const cap = rungs.indexOf(capOf(m)); if (cap >= 0) k = Math.max(k, Math.min(cap + 1, rungs.length - 1)); tier = rungs[k]; } const f = new URLSearchParams(location.search).get('q'); if (TIERS[f]) tier = f; this.tier = tier; this.q = { ...TIERS[tier] }; LITE.on = !!this.q.lite || !!this.q.mini; if (this.q.mini) { LITE.mini = mini; LITE.Land = Land; } ui.tier(tier);
     let step = 0; const steps = 58, show = () => ui.progress(.82 * net.done / net.need + .18 * step / steps, net.done < net.need * .995 ? `Loading, ${net.done.toFixed(1)} of ${net.need.toFixed(1)} MB` : 'Almost ready'), tick = async () => { step++; show(); await next(); }; net.done = 0; net.on = show;
     try {
-      const car0 = prefs.car, A = this.A = loadAll(r, this.q, this.file(car0)), pre = shaders(r, tier), fonts = Promise.race([document.fonts.load('700 70px Khand').catch(() => {}), new Promise(q => setTimeout(q, 2500))]);
+      const car0 = prefs.car, A = this.A = loadAll(r, this.q, this.file(car0)), pre = this.pre = shaders(r, tier), fonts = Promise.race([document.fonts.load('700 70px Khand').catch(() => {}), new Promise(q => setTimeout(q, 2500))]);
       const scene = this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(52, 1, .25, 17500); await next();
       this.sun = [0, 1].map(i => { const l = new THREE.DirectionalLight(0xffffff, 1); l.castShadow = true; const s = this.q.sh, h = i ? 170 : 30; l.shadow.mapSize.set(i ? Math.min(2048, s) : s, i ? Math.min(2048, s) : s); Object.assign(l.shadow.camera, { left: -h, right: h, top: h, bottom: -h, near: 1, far: i ? 900 : 260 }); l.shadow.bias = i ? -.0003 : -.00013; l.shadow.normalBias = i ? .16 : .03; l.shadow.radius = i ? 1.3 : 1.9; scene.add(l, l.target); l.h = h; return l; }); this.sun[1].shadow.autoUpdate = false; this.sunC = new V(1e9, 0, 0);
       this.sky = new Sky(r, this.q); await next(); this.post = new Post(r, this.q); await A.first; T.land = performance.now(); await tick();
       const w = this.world = new World(r, scene, A, this.q), build = w.build(); await tick(); for (let s; (s = build.next()).value !== 'second' && !s.done;) await tick();
       const lit = prefs.time; for (const _ of this.sky.set(TIMES[lit] || TIMES.golden)) await tick(); await fonts; await A.second; T.got = performance.now(); await tick(); while (!build.next().done) await tick(); scene.add(this.sky.dome);
       this.car = new Vehicle(w); let id = car0, list = A.car; while (id !== prefs.car) { id = prefs.car; try { list = await model(this.file(id)); } catch (e) { console.error(e); prefs.car = id = car0; list = A.car; } } this.lists = { [car0]: A.car, [id]: list }; this.fit(list, id); await tick();
-      this.traffic = new Traffic(w, scene, mob || this.q.mini ? 12 : 22, mob || this.q.mini ? 600 : 1100, this.q.thin ? 45 : mob ? 75 : 130); this.traffic.cam = this.cam; this.fx = new Fx(scene); this.debris = new Debris(w, scene, this.cm); this.scorch = scorch(scene); this.car.ev = []; this.rec = new Recorder(this); this.marks = new Marks(scene); this.lap = this.trial = new Trial(w, id); this.race = this.solo = new Race(w, scene, this.traffic.gm, this.fx); this.setPaint(prefs.paint); this.car.manual = prefs.manual;
+      this.traffic = new Traffic(w, scene, mob || this.q.mini ? 12 : 22, mob || this.q.mini ? 600 : 1100, this.q.thin ? 45 : mob ? 75 : 130); this.traffic.cam = this.cam; this.fx = new Fx(scene); this.debris = new Debris(w, scene, this.cm); this.scorch = scorch(scene); this.car.ev = []; this.rec = new Recorder(this); this.marks = new Marks(scene); this.tread = new Tread(this.q); this.banks = new Banks(w, scene, this.q); this.lap = this.trial = new Trial(w, id); this.race = this.solo = new Race(w, scene, this.traffic.gm, this.fx); this.setPaint(prefs.paint); this.car.manual = prefs.manual;
       this.input(); addEventListener('resize', () => this.resize()); self.ResizeObserver && new ResizeObserver(() => { const e = this.r.domElement; if (Math.abs(e.clientWidth / Math.max(1, e.clientHeight) - this.cam.aspect) > .002) this.resize(); }).observe(this.r.domElement); this.resize(); this.car.place(MAP.demo, -LANE); for (let i = 0; i < 30; i++) this.car.step(1 / 60, { steer: 0, throttle: 0, brake: 1, park: true }); await tick();
-      this.applyTime(); this.mode = 'title'; ui.route(w); w.initUI?.(); this.camera(0); this.cam.updateMatrixWorld(); const P = await pre; await P?.ready(25000); await tick(); try { await r.compileAsync(scene, this.cam); } catch { } await tick(); P?.drop();
+      this.applyTime(); this.mode = 'title'; ui.route(w); w.initUI?.(); this.camera(0); this.cam.updateMatrixWorld(); const late = this.toCome = pre ? [this.traffic.sample, this.debris.im, ...(TIMES[prefs.time]?.snow ? [] : [this.banks.g])] : []; late.forEach(o => scene.remove(o)); this.first0 = r.info.programs.length; await pre?.ready(25000); await tick(); try { await r.compileAsync(scene, this.cam); } catch { } await tick();
       // take up the first position, plant around it and draw everything once, all behind the picture
       this.live = true; this.fade = 0; const go = this.want; this.want = null; if (go) go(); this.step(1 / 60); await tick(); this.warm(); await tick(); this.fade = 0; this.draw(0); if (lit !== prefs.time) this.setTime(prefs.time);
     } catch (e) { console.error(e); ui.fail('The road did not finish loading. Check the connection and try again. (' + String(e?.message || e).slice(0, 160) + ')'); return; }
-    T.ready = performance.now(); T.mb = net.sent; T.files = net.log; this.snap = 3; this.fade = 0; ui.progress(1); ui.live(); this.last = performance.now(); if (!window.__manual) requestAnimationFrame(t => this.loop(t)); window.__ready = true; this.extras();
+    T.ready = performance.now(); T.mb = net.sent; T.files = net.log; this.snap = 3; this.fade = 0; ui.progress(1); ui.live(); this.last = performance.now(); if (!window.__manual) requestAnimationFrame(t => this.loop(t)); window.__ready = true; try { sessionStorage.removeItem('nyima.lost'); } catch { } this.extras();
   }
   // what comes afterwards, a little at a time
   async extras() {
     const T = this.times, frame = () => new Promise(q => { const t = performance.now(), f = () => q((performance.now() - t) / 1000); document.hidden || window.__manual ? setTimeout(f, 16) : requestAnimationFrame(f); }), tell = () => { const f = t => (t / 1000).toFixed(1); this.loaded = `Menu after ${f(T.menu)} seconds, ready to drive after ${f(T.ready)} (${T.mb.toFixed(1)} MB downloaded)` + (T.full ? `, everything in place after ${f(T.full)}.` : '. The finest ground pictures and the traffic are still on their way.'); }; tell();
+    await this.prepare(frame); this.pre?.drop(); this.pre = null; window.__late = true;
     for (let wait = 2; ; wait = Math.min(60, wait * 2)) { // a lost connection must not leave the road empty for good
-      try { const l = await later(this.A, frame, () => !document.hidden && this.fade > .3); await Promise.all([l.ground, l.traffic.then(async list => { if (this.traffic.v.length) return; for (const _ of this.traffic.fill(list, v => this.traffic.join(v, this.car, prefs.traffic === 'busy' ? 1150 : 2000))) { await frame(); await frame(); } })]); break; } catch (e) { console.warn(e); await new Promise(q => setTimeout(q, wait * 1000)); }
+      try { const l = await later(this.A, frame, () => !document.hidden && this.fade > .3); await l.traffic.then(async list => { if (this.traffic.v.length) return; for (const _ of this.traffic.fill(list, v => this.traffic.join(v, this.car, prefs.traffic === 'busy' ? 1150 : 2000))) { await frame(); await frame(); } }); await l.ground(); break; } catch (e) { console.warn(e); await new Promise(q => setTimeout(q, wait * 1000)); }
     }
     T.full = performance.now(); tell(); rest(); tidy(); window.__full = true;
+  }
+  // what only traffic and crashes need: got ready while the player is on the way, then drawn once far below the ground, one piece at a time
+  async prepare(frame) {
+    const { r, scene, cam } = this; try { await this.pre?.rest(20000); for (const o of this.toCome) await r.compileAsync(o, cam, scene); } catch (e) { console.warn(e); }
+    for (const o of this.toCome.splice(0)) { scene.add(o); if (!o.children.length) continue; const v = o.visible, was = o.children.map(m => m.frustumCulled); o.visible = true; for (const m of o.children) m.visible = false; for (const m of o.children) { m.visible = true; m.frustumCulled = false; await frame(); await frame(); m.visible = false; } o.children.forEach((m, i) => { m.visible = true; m.frustumCulled = was[i]; }); o.visible = v; }
   }
   // chosen before the road was ready
   hold(f) { this.want = f; this.audio.on = prefs.sound; this.audio.start(); this.ui.waiting(true); }
@@ -86,12 +94,12 @@ class Game {
   ahead(id) { if (id === 'p-map') { if (this.live && !navigator.connection?.saveData) ahead.road(); } else { ahead.models(Object.keys(CARS).map(c => this.file(c))); if (id === 'p-race') ahead.models(['race.json']); } }
   applyTime() { const t = this.sky.tp; this.sky.envT = 0; this.post.U.uExp.value = t.exp; this.post.U.uWarm.value.fromArray(t.warm); this.post.U.uSat.value = t.sat ?? 1; this.lamp = t.lamp || 0; G.uAir.value.w = t.rain ? 1 : t.snow ? .55 : prefs.wet ? .9 : 0; G.uRain.value = t.rain ? 1 : 0; G.slick = t.rain ? .90 : t.snow ? .85 : 1; G.uWind.value = t.over ? 1.5 : 1; this.world.land?.bake(); this.sun[1].shadow.needsUpdate = true; this.sunC.x = 1e9; this.snap = 3; }
   // playing with friends: fetched when first asked for
-  rooms() { return this.rp ||= import('./room.js?0735294c').then(m => this.room = new m.Room(this)).catch(e => { this.rp = null; throw e; }); }
+  rooms() { return this.rp ||= import('./room.js').then(m => this.room = new m.Room(this)).catch(e => { this.rp = null; throw e; }); }
   setTime(id, sent) { if (!TIMES[id]) return; if (this.running && !this.lending) return this.ui.toast('Everyone drives this run in the same light', 3000); if (this.room?.on && !sent) { if (!this.room.host) return this.ui.toast('The host sets the light and the weather', 3000); if (!this.sunJob) this.room.say({ k: 'sky', time: id, wet: prefs.wet }); } if (this.sunJob) { if (sent) setTimeout(() => this.setTime(id, sent), 700); return; } prefs.time = id; if (!sent) save(); if (!this.live && this.mode !== 'title') return; this.sunJob = { id, g: null, f: 0 }; }
   file(id) { const f = CARS[id].f; return this.q.thin ? f.replace('.json', '-lite.json') : f; }
   // swap the body on the same chassis
   fit(list, id) {
-    const old = [this.cm, this.gm], cfg = { ...CARS[id], thin: this.q.thin }; this.cm = carModel(list, cfg); this.gm = carModel(list, cfg, true); this.gm.g.visible = false; this.scene.add(this.cm.g, this.gm.g); this.car.fit(id); this.lap?.use(id); if (this.debris) this.debris.cm = this.cm; this.cm.paint.value.setRGB(...PAINTS[prefs.paint]); this.seat();
+    const old = [this.cm, this.gm], cfg = { ...CARS[id], thin: this.q.thin }; this.cm = carModel(list, cfg); this.gm = carModel(list, cfg, true); this.gm.g.visible = false; this.scene.add(this.cm.g, this.gm.g); this.car.fit(id); this.lap?.use(id); if (this.debris) this.debris.cm = this.cm; this.cm.paint.value.setRGB(...PAINTS[prefs.paint]); this.white = false; this.seat();
     for (const m of old) if (m) { this.scene.remove(m.g); m.g.traverse(o => { o.geometry?.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } }); }
   }
   async setCar(id) {
@@ -217,11 +225,11 @@ class Game {
       if (!Number.isFinite(c.p.x) || c.p.y < -8) { this.car.place(c.info?.s || MAP.start); this.snapCam = true; } if (c.p.y < .2 + COM && w.h(c.p.x, c.p.z) < -.7 && !c.dead) { this.recover(); }
       const q = new V(0, 1, 0).applyQuaternion(c.q); if (!c.dead && q.y < .35 && c.v.length() < 1.5) { this.flip = (this.flip || 0) + dt; if (this.flip > 2.2) { this.flip = 0; this.recover(); } } else this.flip = 0; if (this.mode === 'drive' && !c.dead && Math.abs(c.info?.t) > 8 && c.v.length() < 1) { this.lost = (this.lost || 0) + dt; if (this.lost > 3) { this.lost = -20; this.ui.toast('Press R to get back on the road', 4000); } } else if (this.lost > 0) this.lost = 0;
       this.track(c); if (race) this.race.frame(dt, c, this.pr, this.sky.tp?.night ? .13 : 1, (k, r) => this.rivalEvent(k, r)); { const K = this.keys, blow = this.mode === 'drive' && !c.dead && !this.wreck && !!(K.KeyH || this.touch.horn || this.pad); this.horn = blow ? (this.horn || 0) + dt : 0; this.audio.blow(blow, HORNS[c.id] || HORNS.kiang, prefs.cam === 3 ? .7 : 1); if (blow) this.traffic.hear(c); }
-      const pack = this.room?.on ? this.room.cars : race ? this.race.cars : null; this.traffic.step(dt, c, !this.comp && !this.room?.on && prefs.traffic, this.lamp, this.sky.tp?.night ? .13 : 1, (d, h, twice) => { if (this.mode !== 'drive') return; const v = clamp(1 - d / (twice === undefined ? 80 : 130), .05, .8); this.audio.horn(v, h); if (twice) setTimeout(() => this.mode === 'drive' && this.audio.horn(v, h), 520); }); if ((this.auto || this.mode === 'title') && c.speed < .8 && !c.dead) { this.jam = (this.jam || 0) + dt; if (this.jam > 6) { this.jam = 0; this.traffic.clear(c.info.s); this.traffic.lane = -LANE; c.place(c.info.s, -LANE); this.snapCam = true; } } else this.jam = 0; this.traffic.shade(c, pack); this.beams(dt, pack || (this.traffic.on ? this.traffic.v : []), this.lamp > 0); { const a = -c.sIn * 2.4; if (this.turn) this.turn.value = 1.15 * Math.tanh(a / 1.15); } this.fx.wheels(dt, c); this.fx.spray(dt, c, pack ? pack : prefs.traffic && !this.tt ? this.traffic.v : []); this.debris.update(dt, this.fx); this.fx.update(dt, this.cam.position); this.marks.update(c); if (this.tt && this.mode === 'drive') this.trial.update(dt, c, this.okS); }
+      const pack = this.room?.on ? this.room.cars : race ? this.race.cars : null; this.traffic.step(dt, c, !this.comp && !this.room?.on && prefs.traffic, this.lamp, this.sky.tp?.night ? .13 : 1, (d, h, twice) => { if (this.mode !== 'drive') return; const v = clamp(1 - d / (twice === undefined ? 80 : 130), .05, .8); this.audio.horn(v, h); if (twice) setTimeout(() => this.mode === 'drive' && this.audio.horn(v, h), 520); }); if ((this.auto || this.mode === 'title') && c.speed < .8 && !c.dead) { this.jam = (this.jam || 0) + dt; if (this.jam > 6) { this.jam = 0; this.traffic.clear(c.info.s); this.traffic.lane = -LANE; c.place(c.info.s, -LANE); this.snapCam = true; } } else this.jam = 0; this.traffic.shade(c, pack); this.beams(dt, pack || (this.traffic.on ? this.traffic.v : []), this.lamp > 0); { const a = -c.sIn * 2.4; if (this.turn) this.turn.value = 1.15 * Math.tanh(a / 1.15); } this.fx.wheels(dt, c); this.fx.spray(dt, c, pack ? pack : prefs.traffic && !this.tt ? this.traffic.v : []); this.debris.update(dt, this.fx); this.fx.update(dt, this.cam.position); this.marks.update(c); this.whiten(dt, c, pack || (this.traffic.on ? this.traffic.v : [])); if (this.tt && this.mode === 'drive') this.trial.update(dt, c, this.okS); }
     pose(this.cm, c); this.cm.g.updateMatrixWorld(); G.uCarM.value.copy(this.cm.g.matrixWorld).invert(); if (this.mode === 'drive') w.plough(c.p, c.fwd); const g = this.gm.g, sg = this.tt && this.trial.ghost(this.gp ||= new V(), g.quaternion); g.visible = !!sg; if (sg) { g.position.copy(this.gp).add(new V(0, -COM, 0).applyQuaternion(g.quaternion)); GHOST.tL.value = this.post.mTone.uniforms.tL.value; GHOST.uExp.value = this.post.U.uExp.value; const far = GHOST.uFar.value = Math.min(clamp((this.gp.distanceTo(c.p) - .8) / 4.5, 0, 1), clamp((this.gp.distanceTo(this.cam.position) - 3) / 4, 0, 1)); g.visible = far > .02; }
     const nt = this.sky.tp?.night, L = this.glow(c); this.rec?.take();
     { const d = this.cm.dial, inC = prefs.cam === 3 && this.mode === 'drive'; this.cm.inside.value = inC ? 1 : 0; if (this.man) this.man.visible = !inC && !c.dead; d.m.visible = d.h.visible = inC; if (inC && ((this.df = (this.df || 0) + 1) & 3) === 0) drawDial(d, c, prefs.unit, nt ? .03 : L ? .5 : 1.6); }
-    this.camera(real); const cam = this.cam; G.uCam.value.copy(cam.position); w.update(cam, dt, !!this.sky.tp?.over); this.lights();
+    this.camera(real); const cam = this.cam; G.uCam.value.copy(cam.position); w.update(cam, dt, !!this.sky.tp?.over); this.banks.update(cam); this.lights();
     this.audio.tick(this.hear(c, dt));
   }
   hear(c, dt) { const nt = this.sky.tp?.night, rv = c.info ? this.riverD() : 999; return { wood: !MAP.forest || G.uRain.value > .1 || this.sky.tp?.snow ? 0 : nt || this.lamp > .5 ? 2 : 1, note: c.S.note, rain: G.uRain.value, wet: G.uAir.value.w, near: this.nearby(dt), rpm: c.rpm, load: c.throttle, speed: c.v.length(), slip: Math.max(...c.wh.map(x => x.slip)), surf: Math.max(...c.wh.map(x => x.sf)), ground: c.air === 0 && !c.dead, slow: this.ts, flat: c.flats.length > 0, rimOn: c.wh.some(x => x.rim), scr: Math.max(c.scr || 0, this.scr * 9), fire: c.dead ? .8 * Math.exp(-(c.deadT || 0) * .06) : c.fire * .6, wind: G.uWind.value - .5 + (MAP.forest ? .3 : 0) + sstep(...MAP.wind, c.p.y), river: rv, engine: this.mode === 'drive' && !c.dead, inside: prefs.cam === 3, mute: this.mode === 'photo' || this.mode === 'menu' }; }
@@ -231,6 +239,10 @@ class Game {
     const i = c.info, L = this.world.c.len; if (!i || Math.abs(i.t) > 6.2 || Math.abs(c.p.y - this.world.c.y[i.i]) > 4) return; this.okS ??= i.s; const d = ((i.s - this.okS) % L + L * 1.5) % L - L / 2; if (Math.abs(d) < 40) { this.okS = i.s; this.pr = (this.pr || 0) + d; } else if (!this.comp || this.mode !== 'drive') this.okS = i.s; else if (!c.dead && !this.wreck && c.wh.filter(w => w.on).length > 2) { this.recover(); this.ui.toast('Back to where you left the road', 3200); }
   }
   rivalEvent(k, r) { const c = r.c, p = c.p, d = p.distanceTo(this.cam.position); if (k === 'boom') { this.fx.boom(p.x, p.y, p.z); const C = (r, g, b) => new THREE.Color(r, g, b); this.debris.burst([p.x, p.y + .4, p.z], { x: c.v.x, z: c.v.z }, 60, 22, .16, [C(...r.tint), C(.02, .02, .02), C(.35, .36, .37)]); if (d < 350) { this.audio.boom(); this.tr = Math.min(1.2, this.tr + 30 / (d + 20)); } this.scorch.put(this.world, p.x, p.z); this.ui.toast(r.pal ? r.n + ' blew up' : r.n + ' is out of the race', 3500); } else this.ui.toast(r.n + "'s engine is on fire", 3000); }
+  // snow: tracks behind everyone, and more of it on the cars the longer they are out in it; elsewhere it melts away
+  whiten(dt, c, cars) {
+    const on = G.uSnow.value < 200, f = this.cm.frost; this.tread.update(this.r, on, c, cars); if (on && !this.white) { f.value = Math.max(f.value, .55); G.uFrostG.value = .85; } this.white = on; f.value = on ? Math.min(1, f.value + dt * (.004 + c.v.length() * .0006)) : Math.max(0, f.value - dt * .04); if (!on) G.uFrostG.value = Math.max(0, G.uFrostG.value - dt * .04);
+  }
   // the closest other engine: how far, which side, coming or going
   nearby(dt) {
     let b = null, bd = 75; const cam = this.cam, P = cam.position; if (this.race.on || this.room?.on) { for (const r of this.room?.on ? this.room.cars.filter(f => !f.hid && !f.away) : this.race.cars) { const d = r.c.p.distanceTo(P); if (d < bd && !r.c.dead) { bd = d; b = { p: r.c.p, rpm: r.rail ? 3000 : r.c.rpm, load: r.c.throttle, note: r.c.S.note, id: r }; } } } else if (this.traffic.on) for (const v of this.traffic.v) { const d = v.p.distanceTo(P); if (d < bd) { bd = d; const m = v.k.m; b = { p: v.p, rpm: 950 + v.sp / v.vmax * 2300, load: .55, note: m > 5 ? .52 : m > 3 ? .6 : m < .5 ? 1.7 : m < .8 ? 1.35 : 1, id: v }; } }
@@ -248,7 +260,7 @@ class Game {
   }
   draw(dt) {
     const c = this.car; if (this.q.env !== 0) this.sky.updateEnv(this.eye ||= new V().copy(c.p), dt); this.eye?.copy(c.p); if (this.eye) this.eye.y += .5;
-    this.r.info.reset(); const ph = this.mode === 'photo'; this.post.render(this.scene, this.cam, dt, { carInv: this.cm.g.matrixWorld.clone().invert(), time: this.time, photo: ph, aperture: this.ph.ap, focus: this.focus, fade: this.fade, fwd: this.cam.getWorldDirection(new V()), night: this.sky.tp?.night, snap: this.snap > 0, mb: prefs.blur }); if (this.snap > 0) this.snap--;
+    this.r.info.reset(); const ph = this.mode === 'photo'; this.post.render(this.scene, this.cam, dt, { carInv: this.cm.g.matrixWorld.clone().invert(), time: this.time, photo: ph, aperture: this.ph.ap, focus: this.focus, fade: this.fade, fwd: this.cam.getWorldDirection(new V()), night: this.sky.tp?.night, snap: this.snap > 0, mb: prefs.blur, sun: this.sun, beam: this.sky.tp?.beam }); if (this.snap > 0) this.snap--;
     if (this.wantShot) { this.wantShot = false; this.r.domElement.toBlob(b => this.ui.saveShot(b), 'image/png'); }
   }
   // Never let more than two pictures queue up behind a slow graphics chip: the wheel would answer late

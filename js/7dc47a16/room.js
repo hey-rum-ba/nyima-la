@@ -1,12 +1,12 @@
 // Driving with friends. One player opens a room and gets a code; the others type it or follow the link. A free public service (PeerJS) introduces the
 // devices to each other, and from then on they talk directly, with the host passing messages on. Where their networks do not allow that, the messages go
 // through a relay instead (relay.js). Nothing is stored anywhere. These files and the library are only fetched when somebody asks for a room.
-import * as THREE from '../vendor/three.min.js?276d0543';
-import { clamp, lerp } from './common.js?0735294c';
-import { CARS, PAINTS, HORNS } from './car.js?0735294c';
-import { Race, Rival, COURSES, bump } from './race.js?0735294c';
-import { MAP, MAPS } from './maps.js?0735294c';
-import { Relay, canRelay } from './relay.js?0735294c';
+import * as THREE from '../../vendor/three-276d0543.js';
+import { clamp, lerp } from './common.js';
+import { CARS, PAINTS, HORNS } from './car.js';
+import { Race, Rival, COURSES, bump } from './race.js';
+import { MAP, MAPS } from './maps.js';
+import { Relay, canRelay } from './relay.js';
 const V = THREE.Vector3, Q = THREE.Quaternion, VER = 1, PRE = 'nyima-la-', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', RATE = 1 / 20, SIZE = 40, now = () => performance.now();
 export const MAX = 6, COLOURS = ['#ff7447', '#6fc9ff', '#9be36b', '#ff8fd0', '#c7a6ff', '#ffe08a'];
 export const clean = n => String(n ?? '').replace(/[^\p{L}\p{M}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 12);
@@ -62,7 +62,7 @@ export class Room {
   fresh() { this.calm = now() + 1800; for (const f of this.cars) f.solid = false; }
   // the host's clock, in thousandths of a second
   clock() { return now() + (this.host ? 0 : this.skew || 0); }
-  async lib() { return this.P ||= (self.__Peer || (await import('../vendor/peer.min.js?7ff96faf')).Peer); }
+  async lib() { return this.P ||= (self.__Peer || (await import('../../vendor/peer.min.js')).Peer); }
   // how devices find out their own address on the internet. (The library's own relays, meant for devices that cannot reach each other, were switched off at some point.)
   opts() { return self.__peerOpts || { debug: 0, config: { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }], sdpSemantics: 'unified-plan' } }; }
   // the other way in. The host always listens on it; a guest turns to it when the direct way does not open

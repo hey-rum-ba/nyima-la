@@ -15,7 +15,8 @@ A 3D driving game that runs in the browser, on a computer or a phone.
 - Crash videos: filmed again from the roadside in slow motion, upright, with sound, ready to send
 - Free drive, races against five rivals, and a time trial with a ghost
 - Play with friends: up to six in a room, with a code or a link, driving together or racing each other
-- Times of day, rain, snow, and a photo mode
+- Times of day, monsoon rain, snowfall and a clear morning after it, sunbeams in the cedars, and a photo mode
+- Snow that takes tyre tracks, piles up along the road and settles on the cars
 - Keyboard, gamepad and touch, and steering by turning the phone
 
 The menu opens at once. The first visit to a road downloads about 9 MB before you can drive and another 9 MB while you play. After that the files stay in your browser.
