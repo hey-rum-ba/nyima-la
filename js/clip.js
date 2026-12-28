@@ -6,7 +6,8 @@ import { Fx, Debris } from './game.js';
 import { Audio } from './audio.js';
 import { recall } from './replay.js';
 import { MAP } from './maps.js';
-const V = THREE.Vector3, FPS = 30, rest = () => new Promise(q => setTimeout(q, 0)), NONE = () => { }, HOST = 'hey-rum-ba.github.io/nyima-la';
+import { HOME } from './stage.js';
+const V = THREE.Vector3, FPS = 30, rest = () => new Promise(q => setTimeout(q, 0)), NONE = () => { }, HOST = HOME.slice(8, -1);
 // ---------- what the video shows: a list of pieces, each a stretch of the drive at its own speed from its own camera
 function script(s) {
   const a = s.t[0], z = s.t[s.n - 1], m = s.mark, L = [], add = (from, to, speed, cam, o = {}) => { from = Math.max(a, from); to = Math.min(z, to); if (to - from > .06 * speed + .02) L.push({ from, to, speed, cam, ...o }); };
