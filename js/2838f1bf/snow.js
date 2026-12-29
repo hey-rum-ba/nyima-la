@@ -85,12 +85,12 @@ vec3 bank(float s,float t,float sd,out float h){vec4 a,b;line(s,a,b);vec2 p=a.xz
       const rows = Math.ceil(this.len / st) + 1, p = [], ix = [], X = l === 2 ? T.filter((_, i) => i % 2 === 1) : l === 1 && !q.mini ? T : T, n = X.length; for (const sd of [1, -1]) { const o = p.length / 3; for (let r = 0; r < rows; r++) for (const t of X) p.push(t, sd, Math.min(r * st, this.len)); for (let r = 0; r < rows - 1; r++) for (let i = 0; i < n - 1; i++) { const a = o + r * n + i, b = a + 1, e = a + n, f = e + 1; sd > 0 ? ix.push(a, b, e, b, f, e) : ix.push(a, e, b, b, e, f); } }
       const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(p.length).fill(.577), 3)); g.setIndex(ix); const at = new THREE.InstancedBufferAttribute(new Float32Array(this.k), 1).setUsage(THREE.DynamicDrawUsage); g.setAttribute('iB', at); g.instanceCount = 0;
       const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.receiveShadow = true; o.castShadow = l === 0 && !q.mini; o.customDepthMaterial = dm; this.g.add(o); return { o, g, at }; });
-    this.mid = Array.from({ length: this.k }, (_, i) => { const o = w.at((i + .5) * this.len, {}); return [o.x, o.y, o.z]; }); this.g.visible = false; scene.add(this.g); this.fr = new THREE.Frustum(); this.sp = new THREE.Sphere(); this.pm = new THREE.Matrix4();
+    this.mid = Array.from({ length: this.k }, (_, i) => { const o = w.at((i + .5) * this.len, {}); return [o.x, o.y, o.z]; }); this.g.visible = false; scene.add(this.g); this.fr = new THREE.Frustum(); this.fr2 = new THREE.Frustum(); this.sp = new THREE.Sphere(); this.pm = new THREE.Matrix4();
   }
   // which pieces are in view, and how finely each has to be drawn
-  update(cam) {
-    const on = this.g.visible = G.uSnow.value < 200; if (!on) return; const e = cam.position, n = [0, 0, 0]; this.pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); this.fr.setFromProjectionMatrix(this.pm);
-    for (let i = 0; i < this.k; i++) { const [x, y, z] = this.mid[i], d = Math.hypot(x - e.x, z - e.z) - LONG / 2; if (d > this.lv[2][1]) continue; const l = d < this.lv[0][1] ? 0 : d < this.lv[1][1] ? 1 : 2; if (l) { this.sp.center.set(x, y, z); this.sp.radius = LONG * .62 + 8; if (!this.fr.intersectsSphere(this.sp)) continue; } this.me[l].at.array[n[l]++] = i * this.len; }
+  update(cam, rear) {
+    const on = this.g.visible = G.uSnow.value < 200; if (!on) return; const e = cam.position, n = [0, 0, 0]; this.pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); this.fr.setFromProjectionMatrix(this.pm); if (rear) this.fr2.setFromProjectionMatrix(this.pm.multiplyMatrices(rear.projectionMatrix, rear.matrixWorldInverse));
+    for (let i = 0; i < this.k; i++) { const [x, y, z] = this.mid[i], d = Math.hypot(x - e.x, z - e.z) - LONG / 2; if (d > this.lv[2][1]) continue; const l = d < this.lv[0][1] ? 0 : d < this.lv[1][1] ? 1 : 2; if (l) { this.sp.center.set(x, y, z); this.sp.radius = LONG * .62 + 8; if (!this.fr.intersectsSphere(this.sp) && !(rear && this.fr2.intersectsSphere(this.sp))) continue; } this.me[l].at.array[n[l]++] = i * this.len; }
     this.me.forEach((m, l) => { m.g.instanceCount = n[l]; m.o.visible = n[l] > 0; m.at.needsUpdate = true; });
   }
 }

@@ -64,7 +64,8 @@ const cut = im => { const t = new THREE.Texture(im); t.flipY = false; t.colorSpa
 // sharpest levels are let in slowly, so the ground gains detail without a visible change.
 export class Ground {
   constructor(r, size, aniso) { this.r = r; this.gl = r.getContext(); this.size = size; this.lv = Math.log2(size) + 1; this.small = size <= 512; this.colour = this.make(true, aniso); this.bumps = this.make(false, aniso); }
-  bind(t) { const { r, gl } = this; r.state.activeTexture(gl.TEXTURE0); r.state.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); }
+  // three.js remembers how pictures are to be uploaded: change that only through it, or its next upload (the dials) comes out upside down
+  bind(t) { const { r, gl } = this; r.state.activeTexture(gl.TEXTURE0); r.state.bindTexture(gl.TEXTURE_2D_ARRAY, t); r.state.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); r.state.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); r.state.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); r.state.pixelStorei(gl.UNPACK_ALIGNMENT, 4); }
   make(srgb, aniso) {
     const { r, gl, size } = this, T = gl.TEXTURE_2D_ARRAY, t = new THREE.DataArrayTexture(null, size, size, 6), raw = gl.createTexture(), ex = gl.getExtension('EXT_texture_filter_anisotropic'); t.raw = raw; this.bind(raw); gl.texStorage3D(T, this.lv, srgb ? gl.SRGB8_ALPHA8 : gl.RGBA8, size, size, 6);
     gl.texParameteri(T, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(T, gl.TEXTURE_WRAP_T, gl.REPEAT); gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); if (ex) gl.texParameterf(T, ex.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(aniso, gl.getParameter(ex.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
