@@ -18,3 +18,5 @@ export const MAPS = {
     // valley mist, thicker towards the river, and a softer distance
     times: { morning: { name: 'Misty morning', mist: 3.4, haze: 1.5, cov: .40, el: 23, exp: .34, sat: 1, beam: 1 }, noon: { mist: .15, haze: 1.1, beam: .7 }, golden: { mist: .55, haze: 1.4, el: 19, exp: .38, beam: 1 }, fresh: { mist: .7, haze: 1.2, el: 21, beam: .9 }, dusk: { mist: 1.5, haze: 1.6 }, night: { mist: 1.3, haze: 1.1 }, snow: { mist: 1.6, haze: 5 }, rain: { mist: 3.2, haze: 3.4 } } } };
 export const MAP = MAPS[self.__map] || MAPS.nyima;
+// names can come from a friend's game or from saved settings: "constructor" and the like must not be found here
+for (const t of [MAPS]) Object.setPrototypeOf(t, null);
