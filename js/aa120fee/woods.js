@@ -6,7 +6,7 @@ export const FOREST_SURFACE = /* glsl */`
 #ifndef WMIN
 #define WMIN .01
 #endif
-struct Surf{vec3 alb;vec3 n;float rough;float ao;float h;};uniform vec4 uWoods;
+struct Surf{vec3 alb;vec3 n;float rough;float ao;float h;float sn;};uniform vec4 uWoods;
 vec3 geology(vec3 p){vec4 a=texture(tNoise,p.xz/2100.),b=texture(tNoise,p.xz/410.+.37);float s=p.y*.013+p.x*.0016+a.r*1.2+b.g*.2;float w=texture(tNoise,vec2(s*.31,.5)).b,k=texture(tNoise,vec2(s*2.1,.21)).g;
   vec3 c=mix(vec3(.215,.208,.196),vec3(.150,.150,.150),smoothstep(.35,.65,w));c=mix(c,vec3(.235,.190,.145),smoothstep(.66,.85,a.g)*.6);c=mix(c,vec3(.31,.30,.285),smoothstep(.82,.92,k)*.5);return c*(.78+.34*k);}
 vec4 tA(float l,vec2 u,vec2 dx,vec2 dy){return textureGrad(tAlb,vec3(u,l),dx,dy);}
@@ -43,7 +43,7 @@ Surf terrainSurf(vec3 p,vec3 N,float dist,float flow,float sky,float rd,bool nea
   if(wW>.01){const float S=1./5.;vec3 n1=nearF>.01?tN(5.,p.xz*S,dx*S,dy*S):vec3(0.);alb=mix(alb,vec3(.86,.89,.93),wW);nn=mix(nn,vec3(n1.x,0.,-n1.y)*.5*nearF,wW);o.rough=mix(o.rough,.62,wW);}
   float shore=p.y+(nB.g-.5)*.5;float wet=max(1.-smoothstep(.10,.75,shore),smoothstep(.965,1.,flow+(nC.r-.5)*.02));
   alb*=mix(1.,.45,wet*(1.-wW));o.rough=mix(o.rough,.34,wet*(1.-wW));
-  alb*=mix(vec3(1.),vec3(.66,.66,.64),uAir.w*(1.-wW)*.9);o.rough=mix(o.rough,.70,uAir.w*(1.-wW)*step(.8,o.rough));o.alb=alb;o.n=normalize(N+nn);o.ao=sky*mix(1.,.55+.6*hsum,.75*nearF)*mix(1.,.66,cv*smoothstep(7.5,15.,rd));o.h=hsum;return o;}
+  alb*=mix(vec3(1.),vec3(.66,.66,.64),uAir.w*(1.-wW)*.9);o.rough=mix(o.rough,.70,uAir.w*(1.-wW)*step(.8,o.rough));o.sn=wW;o.alb=alb;o.n=normalize(N+nn);o.ao=sky*mix(1.,.55+.6*hsum,.75*nearF)*mix(1.,.66,cv*smoothstep(7.5,15.,rd));o.h=hsum;return o;}
 `;
 // Which plant grows at a spot, if any: [how likely, which picture, height, slope where it thins, slope where it stops]
 const st = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, fr = x => x - Math.floor(x), GL = MAP.glades || [], O = [0, 0, 0, 0, 0], give = (a, b, c, d, e) => { O[0] = a; O[1] = b; O[2] = c; O[3] = d; O[4] = e; return O; };
