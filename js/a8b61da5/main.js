@@ -5,6 +5,7 @@ import { G, LITE, patch, clamp, lerp, sstep } from './common.js';
 import { loadAll, later, model, net, shaders, texts, ahead, rest, tidy } from './assets.js';
 import { Sky } from './sky.js';
 import { World } from './world.js';
+import { Mirrors } from './mirror.js';
 import { Post } from './post.js';
 import { Vehicle, carModel, pose, PAINTS, COM, drawDial, dent, mend, WHEELS, CARS, HORNS, GHOST } from './car.js';
 import { Traffic, Fx, Debris, Marks, Trial, autopilot, LANE } from './game.js';
@@ -40,7 +41,13 @@ export const TIMES = {
   rain: { name: 'Monsoon rain', az: 205, el: 34, cov: .90, mie: 2.5, haze: 2.4, mist: .8, over: 1, rain: 1, exp: .34, warm: [.97, 1, 1.03], sat: .97, lamp: .7 } };
 
 for (const k in MAP.times) Object.assign(TIMES[k], MAP.times[k]);
+Object.setPrototypeOf(TIMES, null); Object.setPrototypeOf(TIERS, null);
 const prefs = Object.assign({ quality: 'auto', time: 'golden', paint: 'Clay red', unit: 'km/h', sound: true, music: true, traffic: true, manual: false, cam: 0, zoom: 1, damage: true, blur: true, car: 'kiang', wet: true, course: 'lake', level: 'easy', tilt: false, feel: 'normal', flip: false, v: 1 }, (() => { try { return JSON.parse(localStorage.getItem('nyima.prefs')) || {}; } catch { return {}; } })());
+{ // a damaged or made-up setting falls back to the usual one, so that it can never keep the game from starting
+  const D = { quality: 'auto', time: 'golden', paint: 'Clay red', unit: 'km/h', sound: true, music: true, manual: false, damage: true, blur: true, car: 'kiang', wet: true, course: 'lake', level: 'easy', tilt: false, feel: 'normal', flip: false }, T = { paint: PAINTS, car: CARS, time: TIMES, course: COURSES, level: LEVELS }, num = (k, a, b, d) => { if (prefs[k] !== undefined) prefs[k] = Number.isFinite(prefs[k]) ? clamp(prefs[k], a, b) : d; };
+  for (const k in D) if (typeof prefs[k] !== typeof D[k] || T[k] && !T[k][prefs[k]]) prefs[k] = D[k]; if (prefs.quality !== 'auto' && !TIERS[prefs.quality]) prefs.quality = 'auto'; if (typeof prefs.traffic !== 'boolean' && prefs.traffic !== 'busy') prefs.traffic = true;
+  num('cam', 0, 5, 0); prefs.cam = Math.round(prefs.cam); num('zoom', .7, 1.9, 1); num('vol', 0, 100, 40); num('v', 1, 99, 1); const b = prefs.been; if (b !== undefined && (!b || typeof b !== 'object' || Object.values(b).some(l => !Array.isArray(l) || !l.every(Number.isFinite)))) delete prefs.been;
+}
 if (!CARS[prefs.car]) prefs.car = 'kiang'; if (!COURSES[prefs.course]) prefs.course = Object.keys(COURSES)[0]; if (prefs.v < 2) { prefs.v = 2; prefs.traffic = true; } // new traffic: show it once even if it was switched off before
 // A timed run brings its own car and light. They are only lent: what the player chose is what is remembered, and what comes back afterwards.
 let loan = null;
@@ -99,7 +106,7 @@ class Game {
   file(id) { const f = CARS[id].f; return this.q.thin ? f.replace('.json', '-lite.json') : f; }
   // swap the body on the same chassis
   fit(list, id) {
-    const old = [this.cm, this.gm], cfg = { ...CARS[id], thin: this.q.thin }; this.cm = carModel(list, cfg); this.gm = carModel(list, cfg, true); this.gm.g.visible = false; this.scene.add(this.cm.g, this.gm.g); this.car.fit(id); this.lap?.use(id); if (this.debris) this.debris.cm = this.cm; this.cm.paint.value.setRGB(...PAINTS[prefs.paint]); this.white = false; this.seat();
+    const old = [this.cm, this.gm], cfg = { ...CARS[id], thin: this.q.thin }; this.cm = carModel(list, cfg); this.gm = carModel(list, cfg, true); this.gm.g.visible = false; this.scene.add(this.cm.g, this.gm.g); this.car.fit(id); this.lap?.use(id); if (this.debris) this.debris.cm = this.cm; this.cm.paint.value.setRGB(...PAINTS[prefs.paint]); this.white = false; this.seat(); (this.mir ||= new Mirrors(this.r, this.scene, this.q, this.tier)).hang(this.cm, id);
     for (const m of old) if (m) { this.scene.remove(m.g); m.g.traverse(o => { o.geometry?.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } }); }
   }
   async setCar(id) {
@@ -228,8 +235,8 @@ class Game {
       const pack = this.room?.on ? this.room.cars : race ? this.race.cars : null; this.traffic.step(dt, c, !this.comp && !this.room?.on && prefs.traffic, this.lamp, this.sky.tp?.night ? .13 : 1, (d, h, twice) => { if (this.mode !== 'drive') return; const v = clamp(1 - d / (twice === undefined ? 80 : 130), .05, .8); this.audio.horn(v, h); if (twice) setTimeout(() => this.mode === 'drive' && this.audio.horn(v, h), 520); }); if ((this.auto || this.mode === 'title') && c.speed < .8 && !c.dead) { this.jam = (this.jam || 0) + dt; if (this.jam > 6) { this.jam = 0; this.traffic.clear(c.info.s); this.traffic.lane = -LANE; c.place(c.info.s, -LANE); this.snapCam = true; } } else this.jam = 0; this.traffic.shade(c, pack); this.beams(dt, pack || (this.traffic.on ? this.traffic.v : []), this.lamp > 0); { const a = -c.sIn * 2.4; if (this.turn) this.turn.value = 1.15 * Math.tanh(a / 1.15); } this.fx.wheels(dt, c); this.fx.spray(dt, c, pack ? pack : prefs.traffic && !this.tt ? this.traffic.v : []); this.debris.update(dt, this.fx); this.fx.update(dt, this.cam.position); this.marks.update(c); this.whiten(dt, c, pack || (this.traffic.on ? this.traffic.v : [])); if (this.tt && this.mode === 'drive') this.trial.update(dt, c, this.okS); }
     pose(this.cm, c); this.cm.g.updateMatrixWorld(); G.uCarM.value.copy(this.cm.g.matrixWorld).invert(); if (this.mode === 'drive') w.plough(c.p, c.fwd); const g = this.gm.g, sg = this.tt && this.trial.ghost(this.gp ||= new V(), g.quaternion); g.visible = !!sg; if (sg) { g.position.copy(this.gp).add(new V(0, -COM, 0).applyQuaternion(g.quaternion)); GHOST.tL.value = this.post.mTone.uniforms.tL.value; GHOST.uExp.value = this.post.U.uExp.value; const far = GHOST.uFar.value = Math.min(clamp((this.gp.distanceTo(c.p) - .8) / 4.5, 0, 1), clamp((this.gp.distanceTo(this.cam.position) - 3) / 4, 0, 1)); g.visible = far > .02; }
     const nt = this.sky.tp?.night, L = this.glow(c); this.rec?.take();
-    { const d = this.cm.dial, inC = prefs.cam === 3 && this.mode === 'drive'; this.cm.inside.value = inC ? 1 : 0; if (this.man) this.man.visible = !inC && !c.dead; d.m.visible = d.h.visible = inC; if (inC && ((this.df = (this.df || 0) + 1) & 3) === 0) drawDial(d, c, prefs.unit, nt ? .03 : L ? .5 : 1.6); }
-    this.camera(real); const cam = this.cam; G.uCam.value.copy(cam.position); w.update(cam, dt, !!this.sky.tp?.over); this.banks.update(cam); this.lights();
+    const inC = this.inC = prefs.cam === 3 && this.mode === 'drive' && !this.wreck && !(this.cc > 0); { const d = this.cm.dial; this.cm.inside.value = inC ? 1 : 0; if (this.man) this.man.visible = !inC && !c.dead; d.m.visible = d.h.visible = inC; if (inC && ((this.df = (this.df || 0) + 1) & 3) === 0) drawDial(d, c, prefs.unit, nt ? .03 : L ? .5 : 1.6); }
+    this.camera(real); const cam = this.cam; G.uCam.value.copy(cam.position); const rear = w.rear = this.mir.aim(inC, cam, c, this.head?.q); w.update(cam, dt, !!this.sky.tp?.over); this.banks.update(cam, rear); this.lights();
     this.audio.tick(this.hear(c, dt));
   }
   hear(c, dt) { const nt = this.sky.tp?.night, rv = c.info ? this.riverD() : 999; return { wood: !MAP.forest || G.uRain.value > .1 || this.sky.tp?.snow ? 0 : nt || this.lamp > .5 ? 2 : 1, note: c.S.note, rain: G.uRain.value, wet: G.uAir.value.w, near: this.nearby(dt), rpm: c.rpm, load: c.throttle, speed: c.v.length(), slip: Math.max(...c.wh.map(x => x.slip)), surf: Math.max(...c.wh.map(x => x.sf)), ground: c.air === 0 && !c.dead, slow: this.ts, flat: c.flats.length > 0, rimOn: c.wh.some(x => x.rim), scr: Math.max(c.scr || 0, this.scr * 9), fire: c.dead ? .8 * Math.exp(-(c.deadT || 0) * .06) : c.fire * .6, wind: G.uWind.value - .5 + (MAP.forest ? .3 : 0) + sstep(...MAP.wind, c.p.y), river: rv, engine: this.mode === 'drive' && !c.dead, inside: prefs.cam === 3, mute: this.mode === 'photo' || this.mode === 'menu' }; }
@@ -260,7 +267,7 @@ class Game {
   }
   draw(dt) {
     const c = this.car; if (this.q.env !== 0) this.sky.updateEnv(this.eye ||= new V().copy(c.p), dt); this.eye?.copy(c.p); if (this.eye) this.eye.y += .5;
-    this.r.info.reset(); const ph = this.mode === 'photo'; this.post.render(this.scene, this.cam, dt, { carInv: this.cm.g.matrixWorld.clone().invert(), time: this.time, photo: ph, aperture: this.ph.ap, focus: this.focus, fade: this.fade, fwd: this.cam.getWorldDirection(new V()), night: this.sky.tp?.night, snap: this.snap > 0, mb: prefs.blur, sun: this.sun, beam: this.sky.tp?.beam }); if (this.snap > 0) this.snap--;
+    this.r.info.reset(); const ph = this.mode === 'photo', mir = b => this.mir.draw(this.world, this.gm.g, this.fd || 0, b); mir(true); this.post.render(this.scene, this.cam, dt, { carInv: this.cm.g.matrixWorld.clone().invert(), time: this.time, photo: ph, aperture: this.ph.ap, focus: this.focus, fade: this.fade, fwd: this.cam.getWorldDirection(new V()), night: this.sky.tp?.night, snap: this.snap > 0, mb: prefs.blur, sun: this.sun, beam: this.sky.tp?.beam }); mir(false); if (this.snap > 0) this.snap--;
     if (this.wantShot) { this.wantShot = false; this.r.domElement.toBlob(b => this.ui.saveShot(b), 'image/png'); }
   }
   // Never let more than two pictures queue up behind a slow graphics chip: the wheel would answer late
