@@ -13,7 +13,7 @@ export const G = { slick: 1,
   tNoise: U(null), tAlb: U(null), tNor: U(null), tNear: U(null), tFar: U(null),
   uHeadP: U([new THREE.Vector3(), new THREE.Vector3()]), uHeadD: U(new THREE.Vector3(0, 0, -1)), uHeadI: U(0), uBrake: U(0), uBeam: U(Array.from({ length: 4 }, () => new THREE.Vector4())), uBeamD: U(Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, -1, 0))),
   uTailP: U(new THREE.Vector3()), uWind: U(1), uEyeW: U(new THREE.Vector2(1e9, 1e9)),
-  tEnv: U(null), uEnvOn: U(0), uVeh: U(Array.from({ length: 6 }, () => new THREE.Vector4(1e6, 1e6, 1, 0))), uVehS: U(Array.from({ length: 6 }, () => new THREE.Vector2())), tHist: U(null), uHist: U(new THREE.Matrix4()), uHistOn: U(0), uRain: U(0), uCarM: U(new THREE.Matrix4()), uFlash: U(new THREE.Vector4()), uWoods: U(new THREE.Vector4(1, 0, 0, 0)),
+  tEnv: U(null), uEnvOn: U(0), uVeh: U(Array.from({ length: 6 }, () => new THREE.Vector4(1e6, 1e6, 1, 0))), uVehS: U(Array.from({ length: 6 }, () => new THREE.Vector2())), tHist: U(null), uHist: U(new THREE.Matrix4()), uHistOn: U(0), uRain: U(0), uCarM: U(new THREE.Matrix4()), uFlash: U(new THREE.Vector4()), uFrostG: U(0), uWoods: U(new THREE.Vector4(1, 0, 0, 0)),
 };
 
 export const NEAR = { size: 6144, half: 3072, lo: -40, range: 1440 };
@@ -71,7 +71,7 @@ export const SURFACE = MAP.forest ? FOREST_SURFACE : /* glsl */`
 #ifndef WMIN
 #define WMIN .01
 #endif
-struct Surf{vec3 alb;vec3 n;float rough;float ao;float h;};
+struct Surf{vec3 alb;vec3 n;float rough;float ao;float h;float sn;};
 vec3 geology(vec3 p){
   vec4 a=texture(tNoise,p.xz/3100.),b=texture(tNoise,p.xz/640.+.37);
   float s=p.y*.0085+p.x*.0011+p.z*.0007+a.r*1.5+b.g*.16;
@@ -124,9 +124,12 @@ Surf terrainSurf(vec3 p,vec3 N,float dist,float flow,float sky,float rd,bool nea
   float shore=p.y+(nB.g-.5)*.5;float wet=max(1.-smoothstep(.10,.75,shore),smoothstep(.965,1.,flow+(nC.r-.5)*.02));
   float salt=smoothstep(.7,1.2,shore)*(1.-smoothstep(1.5,3.1,shore))*(1.-smoothstep(.05,.12,sl));alb=mix(alb,vec3(.62,.59,.54),salt*.5);
   alb*=mix(1.,.42,wet*(1.-wW));o.rough=mix(o.rough,.34,wet*(1.-wW));
-  alb*=mix(vec3(1.),vec3(.70,.67,.64),uAir.w*(1.-wW)*.9);o.rough=mix(o.rough,.74,uAir.w*(1.-wW)*step(.8,o.rough));o.alb=alb;o.n=normalize(N+nn);o.ao=sky*mix(1.,.55+.6*hsum,.75*nearF);o.h=hsum;return o;}
+  alb*=mix(vec3(1.),vec3(.70,.67,.64),uAir.w*(1.-wW)*.9);o.rough=mix(o.rough,.74,uAir.w*(1.-wW)*step(.8,o.rough));o.sn=wW;o.alb=alb;o.n=normalize(N+nn);o.ao=sky*mix(1.,.55+.6*hsum,.75*nearF);o.h=hsum;return o;}
 `;
 
+// Snow that settles on cars: thick on what faces up, thrown against the lower sides and the back, never quite even. p is the place on the car with the
+// ground at 0, n which way it faces, k how long it has been going on.
+export const FROST = 'uniform float uFrostG;float frost(vec3 p,vec3 n,float k){float s=smoothstep(.45,.75,n.y);vec2 q=mix(vec2(p.z+p.x*.8,p.y),p.xz,s);float z=texture(tNoise,q*.62).r*.45+texture(tNoise,q*2.1+.3).g*.35+texture(tNoise,q*6.5).b*.20,up=smoothstep(.40,.90,n.y+(z-.5)*.35)*smoothstep(.45,.85,p.y)*(1.-.50*smoothstep(-.75,-1.15,p.z)*step(p.y,1.45)),lo=max(smoothstep(1.05,.30,p.y),smoothstep(1.5,2.1,p.z)*smoothstep(1.9,.8,p.y)*.8)*.62;return smoothstep(.34,.66,max(up*1.14,lo)*k+(z-.5)*.80)*smoothstep(.02,.25,k);}';
 const C = THREE.ShaderChunk;
 C.fog_pars_vertex = 'varying vec3 vWPos;';
 C.fog_vertex = '';
@@ -162,6 +165,9 @@ material.dfg=texture2D(dfgLUT,vec2(material.roughness,dotNVms)).rg;
 #endif
 IncidentLight directLight;directLight.visible=true;
 float sunVis=terrainSun(vWPos.xz,TALL)*cloudSun(vWPos);
+#ifdef SNOWY
+sunVis*=mix(1.,snS,snK);
+#endif
 #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 1
 if(sunVis>.003){vec3 c0=vDirectionalShadowCoord[0].xyz,c1=vDirectionalShadowCoord[1].xyz;vec2 e=abs(c0.xy-.5)*2.;float in0=1.-smoothstep(.86,.98,max(e.x,e.y));float s0=1.,s1=1.;
  if(in0>0.)s0=getShadow(directionalShadowMap[0],directionalLightShadows[0].shadowMapSize,1.,directionalLightShadows[0].shadowBias,directionalLightShadows[0].shadowRadius,vDirectionalShadowCoord[0]);
@@ -172,6 +178,17 @@ directLight.direction=normalize((viewMatrix*vec4(uSunDir,0.)).xyz);directLight.c
 RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
 #ifdef LEAF
 {float b=saturate(-dot(geometryNormal,directLight.direction)*.6+.4);float f=pow(saturate(dot(-geometryViewDir,directLight.direction)),5.);reflectedLight.directDiffuse+=directLight.color*diffuseColor.rgb*vec3(1.05,1.,.55)*(b*.30+f*.55)*.3183;}
+#endif
+// Snow: light wanders through it before it comes out again, so shade starts softly and a little blue, thin edges glow against the sun, and
+// single crystals flash.
+#ifdef SNOWY
+if(snK>.02){float nl=dot(geometryNormal,directLight.direction),gz=saturate(dot(-geometryViewDir,directLight.direction));vec3 sc=uSunCol*sunVis*snK;
+ reflectedLight.directDiffuse+=sc*diffuseColor.rgb*.3183*(vec3(.52,.76,1.)*max(0.,pow(saturate((nl+.5)/1.5),1.3)-saturate(nl))*.75+vec3(.72,.87,1.)*gz*gz*gz*(.10+snT*1.6));
+ #ifdef SNOW_GLINT
+ {float gd=length(vViewPosition);if(gd<38.&&sunVis>.02){float z=exp2(floor(log2(max(gd,3.)/3.)));vec2 q=vWPos.xz*(34./z);ivec2 i=ivec2(floor(q));uint k=uint(i.x*73856093)^uint(i.y*19349663);k=(k^(k>>13))*1274126177u;k^=k>>16;vec3 r=vec3(uvec3(k,k>>8,k>>16)&255u)/255.;
+  vec3 gn=normalize(vec3(r.x-.5,.62,r.y-.5)),H=normalize(uSunDir+normalize(uCam-vWPos));float f=pow(saturate(dot(gn,H)),1500.)*step(.35,r.z)*(1.-smoothstep(.12,.42,length(fract(q)-.5)))*(1.-smoothstep(20.,38.,gd));reflectedLight.directSpecular+=uSunCol*sunVis*snK*f*5.;}}
+ #endif
+}
 #endif
 // Your lamps are summed into one light, everyone else's into a second, and all the red and fiery ones into a third, so a pixel is
 // shaded four times at most however many cars are about. Shading every lamp on its own took graphics drivers half a minute to compile.

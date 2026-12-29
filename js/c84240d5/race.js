@@ -1,6 +1,6 @@
 // Races against five rivals. They drive the same simulated cars as you, on the same tyres.
 import * as THREE from '../../vendor/three-276d0543.js';
-import { G, patch, clamp, lerp, sstep, rng } from './common.js';
+import { FROST, LITE, G, patch, clamp, lerp, sstep, rng } from './common.js';
 import { Vehicle, COM } from './car.js';
 import { model } from './assets.js';
 import { MAP } from './maps.js';
@@ -38,8 +38,8 @@ export function bump(a, b) {
 
 const skin = `{float mg=step(vColor.g,.02)*step(abs(vColor.r-vColor.b),.02)*step(.02,vColor.r);diffuseColor.rgb=mix(vColor.rgb,vColor.r*uTint,mg);float k=vColor.b/max(vColor.r,1e-4);vGl=step(1.6,k)*step(vColor.r,.036)*(1.-mg);
  vec3 ln=normalize(cross(dFdx(vVL),dFdy(vVL)));if(uNo.x>.1&&vGl<.5&&abs(vVL.x)>.70&&abs(ln.x)>.8){vec2 q=vec2(-sign(vVL.x)*(vVL.z-uNo.y),vVL.y-uNo.z)/uNo.x+.5;if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec4 t=texture(tNo,q);diffuseColor.rgb=mix(diffuseColor.rgb,t.rgb*t.rgb,t.a);mg=max(mg,t.a);}}
- float n=texture(tNoise,vVL.zy*.45+vVL.xx*.3).r*.6+texture(tNoise,vVL.zx*1.3+.3).g*.4;vDu=(smoothstep(1.05,.15,vVL.y+(n-.5)*.9)*.42+smoothstep(.62,.9,n)*.06)*(1.-.60*uAir.w);vMg=mg;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.275,.205),vDu*(vGl>.5?.35:1.));vBn=smoothstep(.0,.35,uBurn*1.35-n);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.014,.012,.011),vBn);}`;
-const FP = 'varying vec3 vVL;float vGl=0.,vDu=0.,vMg=0.,vBn=0.;uniform vec3 uTint,uNo;uniform float uBurn;uniform sampler2D tNo;';
+ float n=texture(tNoise,vVL.zy*.45+vVL.xx*.3).r*.6+texture(tNoise,vVL.zx*1.3+.3).g*.4;vDu=(smoothstep(1.05,.15,vVL.y+(n-.5)*.9)*.42+smoothstep(.62,.9,n)*.06)*(1.-.60*uAir.w);vMg=mg;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.275,.205),vDu*(vGl>.5?.35:1.));if(uFrostG>.001){float fr=frost(vVL+vec3(0.,.78,0.),${LITE.mini ? 'N' : 'normalize((vec4(normalize(vNormal),0.)*viewMatrix).xyz)'},uFrostG)*(vGl>.5?.35:1.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.83,.88),fr);vDu=max(vDu,fr);}vBn=smoothstep(.0,.35,uBurn*1.35-n);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.014,.012,.011),vBn);}`;
+const FP = FROST + 'varying vec3 vVL;float vGl=0.,vDu=0.,vMg=0.,vBn=0.;uniform vec3 uTint,uNo;uniform float uBurn;uniform sampler2D tNo;';
 const number = n => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.beginPath(); x.arc(64, 64, 60, 0, 7); x.fillStyle = '#f4efe2'; x.fill(); x.lineWidth = 5; x.strokeStyle = '#1a1813'; x.stroke(); x.fillStyle = '#1a1813'; x.font = '700 92px Khand,Arial Narrow,Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n, 64, 72); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t; };
 
 export class Rival {
