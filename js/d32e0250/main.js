@@ -40,7 +40,13 @@ export const TIMES = {
   rain: { name: 'Monsoon rain', az: 205, el: 34, cov: .90, mie: 2.5, haze: 2.4, mist: .8, over: 1, rain: 1, exp: .34, warm: [.97, 1, 1.03], sat: .97, lamp: .7 } };
 
 for (const k in MAP.times) Object.assign(TIMES[k], MAP.times[k]);
+Object.setPrototypeOf(TIMES, null); Object.setPrototypeOf(TIERS, null);
 const prefs = Object.assign({ quality: 'auto', time: 'golden', paint: 'Clay red', unit: 'km/h', sound: true, music: true, traffic: true, manual: false, cam: 0, zoom: 1, damage: true, blur: true, car: 'kiang', wet: true, course: 'lake', level: 'easy', tilt: false, feel: 'normal', flip: false, v: 1 }, (() => { try { return JSON.parse(localStorage.getItem('nyima.prefs')) || {}; } catch { return {}; } })());
+{ // a damaged or made-up setting falls back to the usual one, so that it can never keep the game from starting
+  const D = { quality: 'auto', time: 'golden', paint: 'Clay red', unit: 'km/h', sound: true, music: true, manual: false, damage: true, blur: true, car: 'kiang', wet: true, course: 'lake', level: 'easy', tilt: false, feel: 'normal', flip: false }, T = { paint: PAINTS, car: CARS, time: TIMES, course: COURSES, level: LEVELS }, num = (k, a, b, d) => { if (prefs[k] !== undefined) prefs[k] = Number.isFinite(prefs[k]) ? clamp(prefs[k], a, b) : d; };
+  for (const k in D) if (typeof prefs[k] !== typeof D[k] || T[k] && !T[k][prefs[k]]) prefs[k] = D[k]; if (prefs.quality !== 'auto' && !TIERS[prefs.quality]) prefs.quality = 'auto'; if (typeof prefs.traffic !== 'boolean' && prefs.traffic !== 'busy') prefs.traffic = true;
+  num('cam', 0, 5, 0); prefs.cam = Math.round(prefs.cam); num('zoom', .7, 1.9, 1); num('vol', 0, 100, 40); num('v', 1, 99, 1); const b = prefs.been; if (b !== undefined && (!b || typeof b !== 'object' || Object.values(b).some(l => !Array.isArray(l) || !l.every(Number.isFinite)))) delete prefs.been;
+}
 if (!CARS[prefs.car]) prefs.car = 'kiang'; if (!COURSES[prefs.course]) prefs.course = Object.keys(COURSES)[0]; if (prefs.v < 2) { prefs.v = 2; prefs.traffic = true; } // new traffic: show it once even if it was switched off before
 // A timed run brings its own car and light. They are only lent: what the player chose is what is remembered, and what comes back afterwards.
 let loan = null;

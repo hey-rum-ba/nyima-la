@@ -118,3 +118,5 @@ export class Race {
   // seconds to the cars either side of you
   gaps() { const o = this.order, i = this.pos - 1, f = q => { if (!q || q.out || q.done !== null) return null; const d = Math.abs(q.pr - this.me.pr); return { n: q.n, s: d / Math.max(9, Math.min(q.sp, this.me.sp) || 9), d }; }; return [f(o[i - 1]), f(o[i + 1])]; }
 }
+// names can come from a friend's game or from saved settings: "constructor" and the like must not be found here
+for (const t of [COURSES, LEVELS]) Object.setPrototypeOf(t, null);

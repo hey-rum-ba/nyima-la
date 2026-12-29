@@ -19,10 +19,17 @@ export const saved = async n => { try { return !!await (await store())?.match(ke
 
 // a broken download can sit in the browser's cache and fail every time after: whatever does not read properly is fetched again, past the cache
 const stale = new Set(), fresh = new Map();
+// The address on Vercel has a monthly limit, the one on Cloudflare has none and holds the same files: there the large files come from Cloudflare.
+// Where it does not answer, or not in time, the rest comes from the address the page itself is on.
+let larder = /(^|\.)vercel\.app$/.test(location.hostname) ? 'https://nyima-la.pages.dev/' : '';
+async function ask(path, o) {
+  if (!larder) return fetch(path, o); const c = new AbortController(), t = setTimeout(() => c.abort(), 6000);
+  try { const r = await fetch(larder + path, { ...o, signal: c.signal }); if (!r.ok) throw new Error(r.status); return r; } catch { larder = ''; return fetch(path, o); } finally { clearTimeout(t); }
+}
 async function grab(name, low, again = true) {
   try {
     if (!stale.has(name)) { try { const hit = await (await store())?.match(key(name)); if (hit) { const b = new Uint8Array(await hit.arrayBuffer()); bump(name, size(name)); return b; } } catch { } }
-    const o = stale.has(name) || !again ? { cache: 'reload' } : {}; if (low) o.priority = 'low'; const res = await fetch('pack/' + name + (self.__stamp ? '?' + (FILES[name]?.[1] || 0) : ''), o); if (!res.ok) throw new Error(name + ' ' + res.status);
+    const o = stale.has(name) || !again ? { cache: 'reload' } : {}; if (low) o.priority = 'low'; if (!again) larder = ''; const res = await ask('pack/' + name + (self.__stamp ? '?' + (FILES[name]?.[1] || 0) : ''), o); if (!res.ok) throw new Error(name + ' ' + res.status);
     let out; if (!res.body) out = new Uint8Array(await res.arrayBuffer()); else { const rd = res.body.getReader(), parts = []; let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; bump(name, Math.min(size(name) * .999, n / 1e6)); } out = new Uint8Array(n); let k = 0; for (const p of parts) { out.set(p, k); k += p.length; } }
     const odd = self.__stamp && FILES[name] && Math.abs(out.length / 1e6 - size(name)) > .0006; if (odd && again) throw new Error(name + ' is not the right one'); // an old copy, from the minute in which a release spreads
     net.sent += out.length / 1e6; bump(name, size(name)); if (!odd) fresh.set(name, 1); return out;
@@ -57,7 +64,8 @@ const cut = im => { const t = new THREE.Texture(im); t.flipY = false; t.colorSpa
 // sharpest levels are let in slowly, so the ground gains detail without a visible change.
 export class Ground {
   constructor(r, size, aniso) { this.r = r; this.gl = r.getContext(); this.size = size; this.lv = Math.log2(size) + 1; this.small = size <= 512; this.colour = this.make(true, aniso); this.bumps = this.make(false, aniso); }
-  bind(t) { const { r, gl } = this; r.state.activeTexture(gl.TEXTURE0); r.state.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); }
+  // three.js remembers how pictures are to be uploaded: change that only through it, or its next upload (the dials) comes out upside down
+  bind(t) { const { r, gl } = this; r.state.activeTexture(gl.TEXTURE0); r.state.bindTexture(gl.TEXTURE_2D_ARRAY, t); r.state.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); r.state.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); r.state.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); r.state.pixelStorei(gl.UNPACK_ALIGNMENT, 4); }
   make(srgb, aniso) {
     const { r, gl, size } = this, T = gl.TEXTURE_2D_ARRAY, t = new THREE.DataArrayTexture(null, size, size, 6), raw = gl.createTexture(), ex = gl.getExtension('EXT_texture_filter_anisotropic'); t.raw = raw; this.bind(raw); gl.texStorage3D(T, this.lv, srgb ? gl.SRGB8_ALPHA8 : gl.RGBA8, size, size, 6);
     gl.texParameteri(T, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(T, gl.TEXTURE_WRAP_T, gl.REPEAT); gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); if (ex) gl.texParameterf(T, ex.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(aniso, gl.getParameter(ex.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
