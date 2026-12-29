@@ -10,6 +10,9 @@
 /pack/title-*
   ! Cache-Control
   Cache-Control: public, max-age=86400
+# read by the earlier address, to see whether this one is up
+/icon.png
+  Access-Control-Allow-Origin: *
 /*
   X-Content-Type-Options: nosniff
   ! Link

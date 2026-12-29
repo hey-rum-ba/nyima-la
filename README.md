@@ -2,7 +2,7 @@
 
 A 3D driving game that runs in the browser, on a computer or a phone.
 
-**Play it: https://nyima-la.pages.dev/**
+**Play it: https://nyimala.vercel.app/**
 
 - Two roads: a 15.8 km loop over a high desert pass, and an 11 km loop through a cedar valley
 - Three cars that handle differently, with damage, punctures and gears
@@ -19,7 +19,7 @@ A 3D driving game that runs in the browser, on a computer or a phone.
 
 The menu opens at once. The first visit to a road downloads about 9 MB before you can drive and another 9 MB while you play. After that the files stay in your browser.
 
-The old address, https://hey-rum-ba.github.io/nyima-la/, passes everyone on, together with their name, streak and times. If a network blocks the new one, the game stays and plays at the old one.
+The old addresses, https://hey-rum-ba.github.io/nyima-la/ and https://nyima-la.pages.dev/, pass everyone on, together with their name, streak and times. If a network blocks the new one, the game stays and plays at the old one.
 
 ## Controls
 

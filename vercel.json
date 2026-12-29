@@ -13,6 +13,15 @@
   },
   "headers": [
     {
+      "source": "/icon.png",
+      "headers": [
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        }
+      ]
+    },
+    {
       "source": "/(js|vendor)/(.*)",
       "headers": [
         {

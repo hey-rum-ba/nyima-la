@@ -19,10 +19,17 @@ export const saved = async n => { try { return !!await (await store())?.match(ke
 
 // a broken download can sit in the browser's cache and fail every time after: whatever does not read properly is fetched again, past the cache
 const stale = new Set(), fresh = new Map();
+// The address on Vercel has a monthly limit, the one on Cloudflare has none and holds the same files: there the large files come from Cloudflare.
+// Where it does not answer, or not in time, the rest comes from the address the page itself is on.
+let larder = /(^|\.)vercel\.app$/.test(location.hostname) ? 'https://nyima-la.pages.dev/' : '';
+async function ask(path, o) {
+  if (!larder) return fetch(path, o); const c = new AbortController(), t = setTimeout(() => c.abort(), 6000);
+  try { const r = await fetch(larder + path, { ...o, signal: c.signal }); if (!r.ok) throw new Error(r.status); return r; } catch { larder = ''; return fetch(path, o); } finally { clearTimeout(t); }
+}
 async function grab(name, low, again = true) {
   try {
     if (!stale.has(name)) { try { const hit = await (await store())?.match(key(name)); if (hit) { const b = new Uint8Array(await hit.arrayBuffer()); bump(name, size(name)); return b; } } catch { } }
-    const o = stale.has(name) || !again ? { cache: 'reload' } : {}; if (low) o.priority = 'low'; const res = await fetch('pack/' + name + (self.__stamp ? '?' + (FILES[name]?.[1] || 0) : ''), o); if (!res.ok) throw new Error(name + ' ' + res.status);
+    const o = stale.has(name) || !again ? { cache: 'reload' } : {}; if (low) o.priority = 'low'; if (!again) larder = ''; const res = await ask('pack/' + name + (self.__stamp ? '?' + (FILES[name]?.[1] || 0) : ''), o); if (!res.ok) throw new Error(name + ' ' + res.status);
     let out; if (!res.body) out = new Uint8Array(await res.arrayBuffer()); else { const rd = res.body.getReader(), parts = []; let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; bump(name, Math.min(size(name) * .999, n / 1e6)); } out = new Uint8Array(n); let k = 0; for (const p of parts) { out.set(p, k); k += p.length; } }
     const odd = self.__stamp && FILES[name] && Math.abs(out.length / 1e6 - size(name)) > .0006; if (odd && again) throw new Error(name + ' is not the right one'); // an old copy, from the minute in which a release spreads
     net.sent += out.length / 1e6; bump(name, size(name)); if (!odd) fresh.set(name, 1); return out;

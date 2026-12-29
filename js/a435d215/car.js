@@ -27,7 +27,7 @@ export class Vehicle {
   get fwd() { return F.set(0, 0, -1).applyQuaternion(this.q); }
   get speed() { return this.v.dot(this.fwd); }
   step(dt, inp) {
-    const n = Math.max(1, Math.ceil(dt * (this.rate || 240) - 1e-6)), h = dt / n; this.hit *= Math.exp(-dt * 6); const sp = this.v.length();
+    const n = Math.max(1, Math.ceil(dt * (this.rate || 240) - .02)), h = dt / n; this.hit *= Math.exp(-dt * 6); const sp = this.v.length();
     // steering eases with speed; keyboards get a gentle ramp
     const mx = lerp(.60, .072, sstep(0, 32, sp)), tg = clamp(inp.steer, -1, 1), rate = this.S.quick * (inp.analog ? 9 : (Math.abs(tg) > Math.abs(this.sIn) && tg * this.sIn >= 0 ? lerp(3.4, 2.1, sstep(6, 28, sp)) : 6)); this.sIn += clamp(tg - this.sIn, -rate * dt, rate * dt); this.steer = this.sIn * mx;
     const vf = this.speed; let th = inp.throttle, br = inp.brake; if (this.dead) { th = 0; br = 0; } if (inp.park) { this.gear = 1; th = 0; br = 1; } else if (!this.manual) { if (br > .1 && vf < .6 && th < .1) this.gear = 0; else if (this.gear === 0 && th > .1 && vf > -1) this.gear = 1; } if (this.gear === 0) { const x = th; th = br; br = x; }
