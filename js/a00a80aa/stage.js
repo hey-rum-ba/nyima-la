@@ -4,7 +4,7 @@ import { clamp, lerp } from './common.js';
 import { MAP } from './maps.js';
 import { COM } from './car.js';
 // the game's own address, for links and videos
-export const HOME = 'https://nyima-la.pages.dev/';
+export const HOME = 'https://nyimala.vercel.app/';
 // Where each stretch starts, how long it is, its name, where in the time an expert passes each fifth of it, and the expert's time in every car (Kiang, Bharal,
 // Chiru) on a dry road, in rain and in snow. These were driven by the game's own hardest rival. Links that people have sent count on this table: add to its
 // ends if need be, but never change or reorder it.
@@ -48,7 +48,7 @@ class Out { constructor() { this.b = []; } put(v, n) { for (let i = n - 1; i >= 
 class In { constructor(s) { this.s = s; this.i = 0; } bit() { const c = ABC.indexOf(this.s[this.i / 6 | 0] ?? '!'); if (c < 0) throw new Error('short'); return c >> (5 - this.i++ % 6) & 1; } get(n) { let v = 0; while (n--) v = v * 2 + this.bit(); return v; } }
 // whole numbers, small ones in few bits; how few is learned along the way
 const coder = () => { let sum = 6, n = 1; const k = () => { let q = 0; while (n << q < sum) q++; return q; }, seen = u => { sum += u; if (++n > 24) { n >>= 1; sum >>= 1; } };
-  return { write(o, v) { const u = v < 0 ? -2 * v - 1 : 2 * v, q = k(); let h = u >> q; if (h > 23) { o.put(0xffffff, 24); o.put(u, 16); } else { while (h--) o.put(1, 1); o.put(0, 1); o.put(u & (1 << q) - 1, q); } seen(u); }, read(i) { const q = k(); let h = 0; while (h < 24 && i.bit()) h++; const u = h === 24 ? i.get(16) : h * (1 << q) + i.get(q); seen(u); return u & 1 ? -(u + 1) / 2 : u / 2; } }; };
+  return { write(o, v) { const u = Math.min(65535, v < 0 ? -2 * v - 1 : 2 * v), q = k(); let h = u >> q; if (h > 23) { o.put(0xffffff, 24); o.put(u, 16); } else { while (h--) o.put(1, 1); o.put(0, 1); o.put(u & (1 << q) - 1, q); } seen(u); }, read(i) { const q = k(); let h = 0; while (h < 24 && i.bit()) h++; const u = h === 24 ? i.get(16) : h * (1 << q) + i.get(q); if (u > 65535) throw new Error('not a drive'); seen(u); return u & 1 ? -(u + 1) / 2 : u / 2; } }; };
 const sumOf = s => { let h = 7; for (const c of s) h = h * 31 + ABC.indexOf(c) & 4095; return h; };
 export function wrapUp({ n, t, name = '', bad = 0, path }) {
   const o = new Out(), nm = new TextEncoder().encode(name.slice(0, 12)).slice(0, 31), m = Math.min(1023, path.length); o.put(1, 4); o.put(n, 14); o.put(Math.min(65535, Math.round(t * 100)), 16); o.put(bad & 31, 5); o.put(nm.length, 5); for (const b of nm) o.put(b, 8); o.put(m, 10); const A = coder(), B = coder(); let s1 = 0, s2 = 0, t1 = 0, t2 = 0;
@@ -56,7 +56,7 @@ export function wrapUp({ n, t, name = '', bad = 0, path }) {
 }
 export function unwrap(s) {
   try { const h = sumOf(s.slice(0, -2)); if (s.length < 20 || s.length > 2400 || s.slice(-2) !== ABC[h >> 6] + ABC[h & 63]) return null; const i = new In(s.slice(0, -2)); if (i.get(4) !== 1) return null; const n = i.get(14), t = i.get(16) / 100, bad = i.get(5), nm = new Uint8Array(i.get(5)); for (let q = 0; q < nm.length; q++) nm[q] = i.get(8); const m = i.get(10), path = [], A = coder(), B = coder(); let s1 = 0, s2 = 0, t1 = 0, t2 = 0;
-    for (let q = 0; q < m; q++) { const s = A.read(i) + 2 * s1 - s2, x = B.read(i) + 2 * t1 - t2; path.push([s * QS, x * QT]); s2 = s1; s1 = s; t2 = t1; t1 = x; } if (n < 1 || t < 10 || m < 8) return null; return { n, t, bad, name: new TextDecoder().decode(nm).replace(/[^\p{L}\p{M}\p{N} ._'-]/gu, '').trim().slice(0, 12) || 'A friend', path }; } catch { return null; }
+    for (let q = 0; q < m; q++) { const s = A.read(i) + 2 * s1 - s2, x = B.read(i) + 2 * t1 - t2; path.push([s * QS, x * QT]); s2 = s1; s1 = s; t2 = t1; t1 = x; } if (n < 1 || t < 10 || m < 8 || path.some(([s, x]) => s < -500 || s > 40000 || Math.abs(x) > 60)) return null; return { n, t, bad, name: new TextDecoder().decode(nm).replace(/[^\p{L}\p{M}\p{N} ._'-]/gu, '').trim().slice(0, 12) || 'A friend', path }; } catch { return null; }
 }
 
 // ---------- what this player has done
