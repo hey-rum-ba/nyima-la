@@ -15,4 +15,7 @@
   Access-Control-Allow-Origin: *
 /*
   X-Content-Type-Options: nosniff
+  Content-Security-Policy: frame-ancestors 'self'
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
   ! Link

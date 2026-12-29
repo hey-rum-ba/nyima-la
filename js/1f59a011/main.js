@@ -40,7 +40,13 @@ export const TIMES = {
   rain: { name: 'Monsoon rain', az: 205, el: 34, cov: .90, mie: 2.5, haze: 2.4, mist: .8, over: 1, rain: 1, exp: .34, warm: [.97, 1, 1.03], sat: .97, lamp: .7 } };
 
 for (const k in MAP.times) Object.assign(TIMES[k], MAP.times[k]);
+Object.setPrototypeOf(TIMES, null); Object.setPrototypeOf(TIERS, null);
 const prefs = Object.assign({ quality: 'auto', time: 'golden', paint: 'Clay red', unit: 'km/h', sound: true, music: true, traffic: true, manual: false, cam: 0, zoom: 1, damage: true, blur: true, car: 'kiang', wet: true, course: 'lake', level: 'easy', tilt: false, feel: 'normal', flip: false, vol: 40, v: 1 }, (() => { try { return JSON.parse(localStorage.getItem('nyima.prefs')) || {}; } catch { return {}; } })());
+{ // a damaged or made-up setting falls back to the usual one, so that it can never keep the game from starting
+  const D = { quality: 'auto', time: 'golden', paint: 'Clay red', unit: 'km/h', sound: true, music: true, manual: false, damage: true, blur: true, car: 'kiang', wet: true, course: 'lake', level: 'easy', tilt: false, feel: 'normal', flip: false }, T = { paint: PAINTS, car: CARS, time: TIMES, course: COURSES, level: LEVELS }, num = (k, a, b, d) => { if (prefs[k] !== undefined) prefs[k] = Number.isFinite(prefs[k]) ? clamp(prefs[k], a, b) : d; };
+  for (const k in D) if (typeof prefs[k] !== typeof D[k] || T[k] && !T[k][prefs[k]]) prefs[k] = D[k]; if (prefs.quality !== 'auto' && !TIERS[prefs.quality]) prefs.quality = 'auto'; if (typeof prefs.traffic !== 'boolean' && prefs.traffic !== 'busy') prefs.traffic = true;
+  num('cam', 0, 5, 0); prefs.cam = Math.round(prefs.cam); num('zoom', .7, 1.9, 1); num('vol', 0, 100, 40); num('v', 1, 99, 1); const b = prefs.been; if (b !== undefined && (!b || typeof b !== 'object' || Object.values(b).some(l => !Array.isArray(l) || !l.every(Number.isFinite)))) delete prefs.been;
+}
 if (!CARS[prefs.car]) prefs.car = 'kiang'; if (!COURSES[prefs.course]) prefs.course = Object.keys(COURSES)[0]; if (prefs.v < 2) { prefs.v = 2; prefs.traffic = true; } // new traffic: show it once even if it was switched off before
 if (prefs.v < 3) { prefs.v = 3; if (prefs.vol === 100) prefs.vol = 40; } // the game used to start at full volume; whoever never touched it gets the new start too
 // A timed run brings its own car and light. They are only lent: what the player chose is what is remembered, and what comes back afterwards.
@@ -268,8 +274,12 @@ class Game {
   busy() {
     const gl = this.r.getContext(), F = this.fen ||= []; while (F.length) { if (gl.clientWaitSync(F[0], 0, 0) === gl.TIMEOUT_EXPIRED) break; gl.deleteSync(F.shift()); } if (F.length > 1 && (this.late = (this.late || 0) + 1) < 40) return true; if (F.length > 1) { for (const f of F.splice(0)) gl.deleteSync(f); } this.late = 0; return false;
   }
-  // Some browsers round the clock to whole milliseconds, so a steady screen looks uneven. Differences that small are spread out, and the total stays right
-  even(d) { const B = this.beat ||= d, e = d - B; if (Math.abs(e) > .0015) { this.beat = B + e * .3; return d; } this.beat = B + e * .03; const u = this.beat + clamp((this.owe ||= 0) * .1, -.0003, .0003); this.owe += d - u; return u; }
+  // Some browsers round the clock to whole milliseconds, so a steady screen looks uneven. Only there, differences up to that rounding are spread out, and the total stays right
+  even(d) {
+    const ms = d * 1000; this.fine = Math.abs(ms - Math.round(ms)) > .02 ? 90 : Math.max(0, (this.fine ?? 90) - 1); if (this.fine) return d;
+    const B = this.beat ||= d, e = d - B; if (Math.abs(e) > .00105) { if ((this.odd = (this.odd || 0) + 1) > 8) { this.beat = d; this.odd = 0; } return d; }
+    this.odd = 0; this.beat = B + e * .03; const u = this.beat + clamp((this.owe ||= 0) * .1, -.0003, .0003); this.owe += d - u; return u;
+  }
   loop(t) {
     requestAnimationFrame(t => this.loop(t)); if (this.busy()) return; const raw = (t - this.last) / 1000; this.last = t; if (raw <= 0) return; if (this.film) { if (this.room?.on && this.film.kept) { const me = this.car; this.car = this.film.kept.car; this.room.frame(Math.min(raw, .1)); this.car = me; } return; } const dt = this.even(Math.min(raw, .1));
     const J = this.sunJob; if (J) { this.fade = Math.max(0, this.fade - dt * 4); if (this.fade <= 0) { J.g ||= this.sky.set(TIMES[J.id]); for (let i = 0; i < 2; i++) if (J.g.next().done) { this.applyTime(); this.sunJob = null; this.ad && (this.ad.hold = 1, this.ad.tried = 0); break; } if (this.sunJob) return; } } else this.fade = Math.min(1, this.fade + dt * 1.6);
